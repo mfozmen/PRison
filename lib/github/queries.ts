@@ -460,8 +460,9 @@ function previewOf(bodyText: string): string {
  * someone else's — replying adds a comment, so a viewer-authored last comment means
  * the ball is back in the reviewer's court even while the thread stays unresolved.
  *
- * Bot comments are kept (with isBot set) rather than dropped here: the Dashboard
- * hides them behind a toggle, so filtering server-side would make the toggle a no-op.
+ * Bot threads and review bodies are kept (with isBot set) rather than dropped here:
+ * the Dashboard hides them behind a toggle, so filtering server-side would make the
+ * toggle a no-op. Bot conversation comments are the exception — see conversationOf.
  *
  * A viewer emoji reaction on the last comment (viewerReacted) is surfaced the same
  * way: reacting is how the viewer acknowledges a comment without replying, and the
@@ -512,8 +513,8 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
   // "" sorts before every ISO timestamp, so a viewer who has not spoken on this
   // PR leaves every review body pending without a second code path.
   const viewerSpokeAt = viewerSpokeAtOf(pr, viewerLogin);
-  // A review that opened inline threads (Copilot's summary, typically) is
-  // answered by resolving them: once every one is resolved, its body is too.
+  // A bot review that opened inline threads (Copilot's summary) is answered by
+  // resolving them. Not a human's: a question in the box outlives its nits.
   // With threads past the first page an open one may be unseen, so none drop.
   const openThreads = new Map<string, number>();
   const allThreads = pr.reviewThreads?.pageInfo?.hasNextPage ? [] : pr.reviewThreads?.nodes ?? [];
@@ -523,7 +524,7 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
   }
   return reviews
     .filter((r: any) => r?.id && r.submittedAt > viewerSpokeAt)
-    .filter((r: any) => openThreads.get(r.id) !== 0)
+    .filter((r: any) => r.author?.__typename !== "Bot" || openThreads.get(r.id) !== 0)
     .filter((r: any) => r.author?.login && r.author.login !== viewerLogin)
     // An APPROVED review with no text is the common case and says nothing that
     // can be replied to. Trimmed, because whitespace is not a question either.
@@ -576,7 +577,7 @@ function conversationOf(pr: any, viewerLogin: string): PrComment[] {
       repo: pr.repository?.nameWithOwner ?? "",
       number: pr.number,
       author: c.author.login,
-      isBot: c.author.__typename === "Bot",
+      isBot: false,
       path: "",
       source: "conversation",
       preview: previewOf(c.bodyText),

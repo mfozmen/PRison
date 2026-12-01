@@ -71,7 +71,7 @@ in "N things want you", since the move isn't yours.
 
 - **An inline thread waits on you** when it is unresolved and its last comment
   isn't yours. A question left in the body of a review waits until you say
-  something on the PR after it. A bot's review (Copilot's summary) also clears
+  something on the PR after it: a comment, a review or a thread reply. A bot's review (Copilot's summary) also clears
   once every inline thread it opened is resolved. Rows say which kind they are, because the two
   are answered in different places, and open the comment itself.
 - **A reaction or Mark as seen** dismisses a thread until someone replies.

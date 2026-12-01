@@ -1824,6 +1824,14 @@ describe("parsePrComments", () => {
       expect(parsePrComments(withReviews([review({ author: null })]), "mfozmen")).toEqual([]);
     });
 
+    it("treats the viewer's own later review, such as a thread reply, as the answer", () => {
+      const reply = review({ id: "rv2", bodyText: "", submittedAt: "2026-07-03T00:00:00Z", author: { login: "mfozmen", __typename: "User" } });
+      expect(parsePrComments(withReviews([review(), reply]), "mfozmen")).toEqual([]);
+      // One from before the question answers nothing.
+      const early = { ...reply, submittedAt: "2026-07-01T00:00:00Z" };
+      expect(parsePrComments(withReviews([review(), early]), "mfozmen").map((c) => c.id)).toEqual(["rv1"]);
+    });
+
     it("treats a conversation comment from the viewer after the review as the answer", () => {
       const answered = withReviews(
         [review()],

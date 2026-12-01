@@ -549,10 +549,15 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
     } as PrComment));
 }
 
+// The viewer's own reviews count as speaking: a reply in a review thread is
+// filed as a review, and is where a bot's inline remarks get answered.
 function viewerSpokeAtOf(pr: any, viewerLogin: string): string {
-  return (pr.comments?.nodes ?? [])
-    .filter((c: any) => c?.author?.login === viewerLogin)
-    .reduce((latest: string, c: any) => (c.createdAt > latest ? c.createdAt : latest), "");
+  return [
+    ...(pr.comments?.nodes ?? []).map((c: any) => c && { login: c.author?.login, at: c.createdAt }),
+    ...(pr.reviews?.nodes ?? []).map((r: any) => r && { login: r.author?.login, at: r.submittedAt }),
+  ]
+    .filter((s: any) => s?.login === viewerLogin && typeof s.at === "string")
+    .reduce((latest: string, s: any) => (s.at > latest ? s.at : latest), "");
 }
 
 /**

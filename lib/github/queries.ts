@@ -410,7 +410,7 @@ export const PR_COMMENTS_QUERY = `
           author { login __typename }
           reactionGroups { viewerHasReacted }
         } }
-        reviewThreads(first: 50) { nodes {
+        reviewThreads(first: 50) { pageInfo { hasNextPage } nodes {
           id isResolved path
           # Who opened the thread. On the viewer's own PRs every unresolved
           # thread is theirs to answer, but on someone else's PR only the
@@ -418,6 +418,9 @@ export const PR_COMMENTS_QUERY = `
           # heaviest query in the app and it now runs twice per refresh, so the
           # own-PR leg, which never reads this, does not pay for it.
           starter: comments(first: 1) @include(if: $withStarter) { nodes { author { login } } }
+          # Which review opened the thread, so a review body whose threads are
+          # all resolved stops waiting — see reviewBodiesOf. Own-PR leg only.
+          origin: comments(first: 1) @include(if: $withReviews) { nodes { pullRequestReview { id } } }
           comments(last: 1) { nodes {
             author { login __typename }
             bodyText createdAt url
@@ -457,8 +460,9 @@ function previewOf(bodyText: string): string {
  * someone else's — replying adds a comment, so a viewer-authored last comment means
  * the ball is back in the reviewer's court even while the thread stays unresolved.
  *
- * Bot comments are kept (with isBot set) rather than dropped here: the Dashboard
- * hides them behind a toggle, so filtering server-side would make the toggle a no-op.
+ * Bot threads and review bodies are kept (with isBot set) rather than dropped here:
+ * the Dashboard hides them behind a toggle, so filtering server-side would make the
+ * toggle a no-op. Bot conversation comments are the exception — see conversationOf.
  *
  * A viewer emoji reaction on the last comment (viewerReacted) is surfaced the same
  * way: reacting is how the viewer acknowledges a comment without replying, and the
@@ -509,8 +513,18 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
   // "" sorts before every ISO timestamp, so a viewer who has not spoken on this
   // PR leaves every review body pending without a second code path.
   const viewerSpokeAt = viewerSpokeAtOf(pr, viewerLogin);
+  // A bot review that opened inline threads (Copilot's summary) is answered by
+  // resolving them. Not a human's: a question in the box outlives its nits.
+  // With threads past the first page an open one may be unseen, so none drop.
+  const openThreads = new Map<string, number>();
+  const allThreads = pr.reviewThreads?.pageInfo?.hasNextPage ? [] : pr.reviewThreads?.nodes ?? [];
+  for (const t of allThreads) {
+    const reviewId = t?.origin?.nodes?.[0]?.pullRequestReview?.id;
+    if (reviewId) openThreads.set(reviewId, (openThreads.get(reviewId) ?? 0) + (t.isResolved ? 0 : 1));
+  }
   return reviews
     .filter((r: any) => r?.id && r.submittedAt > viewerSpokeAt)
+    .filter((r: any) => r.author?.__typename !== "Bot" || openThreads.get(r.id) !== 0)
     .filter((r: any) => r.author?.login && r.author.login !== viewerLogin)
     // An APPROVED review with no text is the common case and says nothing that
     // can be replied to. Trimmed, because whitespace is not a question either.
@@ -552,6 +566,9 @@ function conversationOf(pr: any, viewerLogin: string): PrComment[] {
   return pr.comments.nodes
     .filter((c: any) => c?.id && c.createdAt > viewerSpokeAt)
     .filter((c: any) => c.author?.login && c.author.login !== viewerLogin)
+    // A bot's conversation comment (release notes, coverage, quality gate) is a
+    // notification, never a question; bot review bodies and threads still count.
+    .filter((c: any) => c.author.__typename !== "Bot")
     .filter((c: any) => (c.bodyText ?? "").trim() !== "")
     .map((c: any) => ({
       id: c.id,
@@ -560,7 +577,7 @@ function conversationOf(pr: any, viewerLogin: string): PrComment[] {
       repo: pr.repository?.nameWithOwner ?? "",
       number: pr.number,
       author: c.author.login,
-      isBot: c.author.__typename === "Bot",
+      isBot: false,
       path: "",
       source: "conversation",
       preview: previewOf(c.bodyText),

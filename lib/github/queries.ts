@@ -410,7 +410,7 @@ export const PR_COMMENTS_QUERY = `
           author { login __typename }
           reactionGroups { viewerHasReacted }
         } }
-        reviewThreads(first: 50) { nodes {
+        reviewThreads(first: 50) { pageInfo { hasNextPage } nodes {
           id isResolved path
           # Who opened the thread. On the viewer's own PRs every unresolved
           # thread is theirs to answer, but on someone else's PR only the
@@ -514,8 +514,10 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
   const viewerSpokeAt = viewerSpokeAtOf(pr, viewerLogin);
   // A review that opened inline threads (Copilot's summary, typically) is
   // answered by resolving them: once every one is resolved, its body is too.
+  // With threads past the first page an open one may be unseen, so none drop.
   const openThreads = new Map<string, number>();
-  for (const t of pr.reviewThreads?.nodes ?? []) {
+  const allThreads = pr.reviewThreads?.pageInfo?.hasNextPage ? [] : pr.reviewThreads?.nodes ?? [];
+  for (const t of allThreads) {
     const reviewId = t?.origin?.nodes?.[0]?.pullRequestReview?.id;
     if (reviewId) openThreads.set(reviewId, (openThreads.get(reviewId) ?? 0) + (t.isResolved ? 0 : 1));
   }
@@ -563,6 +565,9 @@ function conversationOf(pr: any, viewerLogin: string): PrComment[] {
   return pr.comments.nodes
     .filter((c: any) => c?.id && c.createdAt > viewerSpokeAt)
     .filter((c: any) => c.author?.login && c.author.login !== viewerLogin)
+    // A bot's conversation comment (release notes, coverage, quality gate) is a
+    // notification, never a question; bot review bodies and threads still count.
+    .filter((c: any) => c.author.__typename !== "Bot")
     .filter((c: any) => (c.bodyText ?? "").trim() !== "")
     .map((c: any) => ({
       id: c.id,

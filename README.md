@@ -86,11 +86,12 @@ person. One with any other blocker stays stuck. These PRs are not counted in
 
 - **An inline thread waits on you** when it is unresolved and its last comment
   isn't yours. A question left in the body of a review waits until you say
-  something on the PR after it. Rows say which kind they are, because the two
+  something on the PR after it, or until every inline thread it opened is
+  resolved (how a Copilot summary clears). Rows say which kind they are, because the two
   are answered in different places, and open the comment itself.
 - **A reaction or Mark as seen** dismisses a thread until someone replies.
 - **Bots** write most review comments, so they stay hidden unless you turn
-  them on.
+  them on. A bot's plain PR comment (release notes, coverage) is never a row.
 - **Split by whose PR it is.** Answers on threads you started on a teammate's
   PR sit under Others' PRs; comments on your own PRs sit under Your PRs.
 - **Comments and stuck PRs point at each other.** A stuck row says **2 comments

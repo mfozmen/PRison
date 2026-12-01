@@ -1802,9 +1802,9 @@ describe("parsePrComments", () => {
         ]),
         "mfozmen",
       );
+      // github-actions is dropped: a bot's conversation comment is a notification.
       expect(rows.map((r) => [r.source, r.author, r.isBot, r.commentedAt])).toEqual([
         ["conversation", "alice", false, "2026-07-03T00:00:00Z"],
-        ["conversation", "github-actions", true, "2026-07-04T00:00:00Z"],
       ]);
     });
 
@@ -1928,6 +1928,10 @@ describe("parsePrComments", () => {
       expect(ids([from("rv1", true), from("rv1", false)])).toEqual(["rv1"]);
       // Threads from another review say nothing about this one.
       expect(ids([from("rv2", true)])).toEqual(["rv1"]);
+      // More threads than one page: an open one may be unseen, so it stays.
+      const paged = withReviews([review()], [], [from("rv1", true)]);
+      Object.assign(paged.search.nodes[0].reviewThreads, { pageInfo: { hasNextPage: true } });
+      expect(parsePrComments(paged, "mfozmen").filter((c) => c.source === "review")).toHaveLength(1);
     });
 
     it("lists both surfaces when a PR has each", () => {

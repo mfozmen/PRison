@@ -1824,6 +1824,26 @@ describe("parsePrComments", () => {
       expect(parsePrComments(withReviews([review({ author: null })]), "mfozmen")).toEqual([]);
     });
 
+    it("does not let a thread reply answer a human's review body or a conversation comment", () => {
+      // A reply in bob's inline thread is filed as a review, but it answers
+      // that thread, not alice's question in the review box or the conversation.
+      const reply = review({ id: "rv2", bodyText: "", submittedAt: "2026-07-03T00:00:00Z", author: { login: "mfozmen", __typename: "User" } });
+      const asked = { id: "IC_1", bodyText: "Why?", createdAt: "2026-07-01T00:00:00Z", author: { login: "alice", __typename: "User" } };
+      expect(parsePrComments(withReviews([review(), reply], [asked]), "mfozmen").map((c) => c.id)).toEqual(["rv1", "IC_1"]);
+    });
+
+    it("drops a dismissed review body — it no longer asks anything", () => {
+      expect(parsePrComments(withReviews([review({ state: "DISMISSED" })]), "mfozmen")).toEqual([]);
+      expect(parsePrComments(withReviews([review({ state: "COMMENTED" })]), "mfozmen")).toHaveLength(1);
+    });
+
+    it("skips null and author-less entries when reading the viewer's last word", () => {
+      const ghost = review({ id: "rv3", author: null });
+      const said = { author: { login: "mfozmen" }, createdAt: "2026-07-03T00:00:00Z" };
+      const rows = parsePrComments(withReviews([null, ghost, review()], [null, { author: null, createdAt: "2026-07-09T00:00:00Z" }, said]), "mfozmen");
+      expect(rows).toEqual([]);
+    });
+
     it("treats a conversation comment from the viewer after the review as the answer", () => {
       const answered = withReviews(
         [review()],
@@ -1916,7 +1936,7 @@ describe("parsePrComments", () => {
       expect(parsePrComments(raw([]), "mfozmen", true)).toEqual([]);
     });
 
-    it("drops a bot review body once every thread it opened is resolved", () => {
+    it("drops a bot review body once every thread it opened is resolved or answered", () => {
       const copilot = review({ author: { login: "github-actions", __typename: "Bot" } });
       const from = (reviewId: string, isResolved: unknown) => ({
         ...thread({ isResolved }),
@@ -1928,11 +1948,18 @@ describe("parsePrComments", () => {
       expect(ids([from("rv1", true), from("rv1", true)])).toEqual([]);
       expect(ids([from("rv1", true), from("rv1", false)])).toEqual(["rv1"]);
       expect(ids([from("rv1", true), from("rv1", null)])).toEqual(["rv1"]);
+      // A thread whose last word is the viewer's is answered, resolved or not.
+      const mine = { author: { login: "mfozmen", __typename: "User" } };
+      const replied = { ...from("rv1", false), comments: { nodes: [mine] } };
+      expect(ids([from("rv1", true), replied])).toEqual([]);
+      // Unless a later bot review came in: it opened no thread to answer.
+      expect(ids([replied], review({ id: "rv9", author: { login: "github-actions", __typename: "Bot" } }))).toEqual(["rv9"]);
       // Threads from another review say nothing about this one.
       expect(ids([from("rv2", true)])).toEqual(["rv1"]);
       expect(ids([thread({ isResolved: true }), null])).toEqual(["rv1"]);
       // A human's question in the review box outlives the nits they left inline.
       expect(ids([from("rv1", true)], review())).toEqual(["rv1"]);
+      expect(ids([{ ...from("rv1", false), comments: { nodes: [mine] } }], review())).toEqual(["rv1"]);
       // More threads than one page: an open one may be unseen, so it stays.
       const paged = withReviews([copilot], [], [from("rv1", true)]);
       Object.assign(paged.search.nodes[0].reviewThreads, { pageInfo: { hasNextPage: true } });

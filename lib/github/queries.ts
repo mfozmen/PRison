@@ -389,7 +389,7 @@ export const PR_COMMENTS_QUERY = `
         # nobody in particular) — neither is the viewer's to answer, and this is
         # the heaviest query in the app, so the reviewed leg does not pay for it.
         reviews(last: 20) @include(if: $withReviews) { nodes {
-          id url bodyText submittedAt
+          id url bodyText submittedAt state
           author { login __typename }
           reactionGroups { viewerHasReacted }
         } }
@@ -514,16 +514,18 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
   // PR leaves every review body pending without a second code path.
   const viewerSpokeAt = viewerSpokeAtOf(pr, viewerLogin);
   // A bot review that opened inline threads (Copilot's summary) is answered by
-  // resolving them. Not a human's: a question in the box outlives its nits.
-  // With threads past the first page an open one may be unseen, so none drop.
+  // resolving or replying in each of them. Not a human's: a question in the box
+  // outlives its nits. With threads past the first page an open one may be
+  // unseen, so none drop.
   const openThreads = new Map<string, number>();
   const allThreads = pr.reviewThreads?.pageInfo?.hasNextPage ? [] : pr.reviewThreads?.nodes ?? [];
   for (const t of allThreads) {
     const reviewId = t?.origin?.nodes?.[0]?.pullRequestReview?.id;
-    if (reviewId) openThreads.set(reviewId, (openThreads.get(reviewId) ?? 0) + (t.isResolved ? 0 : 1));
+    const answered = t?.isResolved === true || t?.comments?.nodes?.[0]?.author?.login === viewerLogin;
+    if (reviewId) openThreads.set(reviewId, (openThreads.get(reviewId) ?? 0) + (answered ? 0 : 1));
   }
   return reviews
-    .filter((r: any) => r?.id && r.submittedAt > viewerSpokeAt)
+    .filter((r: any) => r?.id && r.submittedAt > viewerSpokeAt && r.state !== "DISMISSED")
     .filter((r: any) => r.author?.__typename !== "Bot" || openThreads.get(r.id) !== 0)
     .filter((r: any) => r.author?.login && r.author.login !== viewerLogin)
     // An APPROVED review with no text is the common case and says nothing that

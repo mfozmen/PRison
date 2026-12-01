@@ -1916,6 +1916,20 @@ describe("parsePrComments", () => {
       expect(parsePrComments(raw([]), "mfozmen", true)).toEqual([]);
     });
 
+    it("drops a review body once every thread it opened is resolved", () => {
+      const from = (reviewId: string, isResolved: boolean) => ({
+        ...thread({ isResolved }),
+        origin: { nodes: [{ pullRequestReview: { id: reviewId } }] },
+      });
+      const ids = (threads: unknown[]) =>
+        parsePrComments(withReviews([review()], [], threads), "mfozmen")
+          .filter((c) => c.source === "review").map((c) => c.id);
+      expect(ids([from("rv1", true), from("rv1", true)])).toEqual([]);
+      expect(ids([from("rv1", true), from("rv1", false)])).toEqual(["rv1"]);
+      // Threads from another review say nothing about this one.
+      expect(ids([from("rv2", true)])).toEqual(["rv1"]);
+    });
+
     it("lists both surfaces when a PR has each", () => {
       const both = withReviews([review()], [], [thread()]);
       expect(parsePrComments(both, "mfozmen").map((c) => [c.source, c.id])).toEqual([

@@ -418,6 +418,9 @@ export const PR_COMMENTS_QUERY = `
           # heaviest query in the app and it now runs twice per refresh, so the
           # own-PR leg, which never reads this, does not pay for it.
           starter: comments(first: 1) @include(if: $withStarter) { nodes { author { login } } }
+          # Which review opened the thread, so a review body whose threads are
+          # all resolved stops waiting — see reviewBodiesOf. Own-PR leg only.
+          origin: comments(first: 1) @include(if: $withReviews) { nodes { pullRequestReview { id } } }
           comments(last: 1) { nodes {
             author { login __typename }
             bodyText createdAt url
@@ -509,8 +512,16 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
   // "" sorts before every ISO timestamp, so a viewer who has not spoken on this
   // PR leaves every review body pending without a second code path.
   const viewerSpokeAt = viewerSpokeAtOf(pr, viewerLogin);
+  // A review that opened inline threads (Copilot's summary, typically) is
+  // answered by resolving them: once every one is resolved, its body is too.
+  const openThreads = new Map<string, number>();
+  for (const t of pr.reviewThreads?.nodes ?? []) {
+    const reviewId = t?.origin?.nodes?.[0]?.pullRequestReview?.id;
+    if (reviewId) openThreads.set(reviewId, (openThreads.get(reviewId) ?? 0) + (t.isResolved ? 0 : 1));
+  }
   return reviews
     .filter((r: any) => r?.id && r.submittedAt > viewerSpokeAt)
+    .filter((r: any) => openThreads.get(r.id) !== 0)
     .filter((r: any) => r.author?.login && r.author.login !== viewerLogin)
     // An APPROVED review with no text is the common case and says nothing that
     // can be replied to. Trimmed, because whitespace is not a question either.

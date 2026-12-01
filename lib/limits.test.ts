@@ -21,6 +21,7 @@ describe("limitState", () => {
 describe("limitLabel", () => {
   it("names each choice", () => {
     expect([0, 4, 24, 48, 168].map(limitLabel)).toEqual(["Off", "4h", "1 day", "2 days", "1 week"]);
+    expect(limitLabel(336)).toBe("2 weeks");
   });
 });
 
@@ -28,5 +29,6 @@ describe("parseLimits", () => {
   it("keeps only offered choices for known queues", () => {
     expect(parseLimits('{"review":24,"reply":5,"stuck":0,"nope":8,"others":48}')).toEqual({ review: 24, others: 48 });
     expect(parseLimits("junk")).toEqual({});
+    expect(parseLimits(null)).toEqual({});
   });
 });

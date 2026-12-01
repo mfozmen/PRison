@@ -43,6 +43,7 @@ describe("scanSource", () => {
     expect(scanSource('repo: "acme/b"')).toEqual([]);
     expect(scanSource('login: "alice"')).toEqual([]);
     expect(scanSource('owners={["acme", "octocat"]}')).toEqual([]);
+    expect(scanSource('owners={["acme", ]}')).toEqual([]);
   });
 
   it("treats GitHub's own routes as paths, not accounts", () => {

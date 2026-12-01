@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseMyWeek, myWeekSearch, MY_WEEK_QUERY, parseMyMerged } from "./queries";
+import { parseMyWeek, myWeekSearch, MY_WEEK_QUERY, parseMyMerged, myMergedSearch } from "./queries";
 
 const node = (over: Record<string, unknown> = {}) => ({
   id: "PR_1", title: "Add an audit log", url: "u", number: 7,
@@ -41,6 +41,19 @@ describe("parseMyWeek", () => {
       "is:pr reviewed-by:@me -author:@me updated:>=2026-11-06 org:acme sort:updated-desc",
     );
     expect(MY_WEEK_QUERY).toContain("REVIEW_REQUESTED_EVENT");
+    expect(myWeekSearch("2026-11-06")).toBe("is:pr reviewed-by:@me -author:@me updated:>=2026-11-06 sort:updated-desc");
+  });
+
+  it("skips null nodes, undated reviews and undated requests, and fills in a sparse PR", () => {
+    const facts = parseMyWeek({ search: { nodes: [null, {
+      id: "PR_9", title: "t", url: "u", number: 9,
+      timelineItems: { nodes: [null, { requestedReviewer: { login: "me" } }] },
+      reviews: { nodes: [null, { author: { login: "me" } }, { submittedAt: "2026-11-13T09:00:00Z", author: { login: "me" } }] },
+    }, { id: "PR_10", title: "t", url: "u", number: 10 }] } }, "me");
+    expect(facts).toEqual([{
+      prId: "PR_9", title: "t", url: "u", number: 9, repo: "", author: "unknown",
+      submittedAt: "2026-11-13T09:00:00Z", waitedMs: null,
+    }]);
   });
 });
 
@@ -79,5 +92,14 @@ describe("parseMyMerged", () => {
   it("has no first review for a PR merged without one, and skips unmerged rows", () => {
     const facts = parseMyMerged({ search: { nodes: [pr(), pr({ id: "PR_3", mergedAt: null })] } });
     expect(facts.map((f) => [f.prId, f.firstReviewAt])).toEqual([["PR_2", null]]);
+  });
+
+  it("fills in a PR with no repository or reviews connection", () => {
+    const [f] = parseMyMerged({ search: { nodes: [pr({ repository: null, reviews: undefined })] } });
+    expect(f).toMatchObject({ repo: "", firstReviewAt: null });
+  });
+
+  it("searches without a scope when none is set", () => {
+    expect(myMergedSearch("2026-11-06")).toBe("is:pr author:@me is:merged merged:>=2026-11-06 sort:updated-desc");
   });
 });

@@ -81,6 +81,13 @@ describe("CheckChip", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
+  it("stays open when the click lands inside its own menu", () => {
+    chip();
+    fireEvent.click(screen.getByRole("button", { name: /flaky-e2e/ }));
+    fireEvent.mouseDown(screen.getByRole("menuitem", { name: /ignore this check/i }));
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+  });
+
   it("closes again when the chip is clicked a second time", () => {
     chip();
     const button = screen.getByRole("button", { name: /flaky-e2e/ });

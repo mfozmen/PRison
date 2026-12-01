@@ -140,6 +140,35 @@ describe("PrRow", () => {
     expect(screen.getByText(/next move/i)).toHaveClass("text-danger");
   });
 
+  it("puts who it is about first on the meta line", () => {
+    render(<PrRow {...base} byline="@alice" />);
+    const meta = screen.getByText("@alice").parentElement as HTMLElement;
+    expect(meta.textContent).toMatch(/^@alice·org\/repo #42/);
+  });
+
+  it("pins the aside control next to the title", () => {
+    render(<PrRow {...base} aside={<button type="button">Seen</button>} />);
+    expect(screen.getByRole("button", { name: "Seen" })).toBeInTheDocument();
+  });
+
+  it("shows a late wait limit as a red chip and a full bar", () => {
+    const { container } = render(<PrRow {...base} limit={{ pct: 100, state: "late", label: "Late · 1d over" }} />);
+    expect(screen.getByText("Late · 1d over")).toHaveClass("text-danger");
+    const bar = container.querySelector(".bg-danger") as HTMLElement;
+    expect(bar.style.width).toBe("100%");
+  });
+
+  it("draws only the bar while there is still time on the limit", () => {
+    const { container } = render(<PrRow {...base} limit={{ pct: 40, state: "ok", label: null }} />);
+    expect(screen.queryByText(/Due|Late/)).toBeNull();
+    expect((container.querySelector(".bg-success") as HTMLElement).style.width).toBe("40%");
+  });
+
+  it("marks the Next move row in the accent when it has no status kind", () => {
+    render(<PrRow {...base} marked />);
+    expect(screen.getByText(/next move/i)).toHaveClass("text-accent");
+  });
+
   it("renders suggestion text and href", () => {
     render(
       <PrRow

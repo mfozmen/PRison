@@ -76,11 +76,11 @@ export interface SettingsModalProps {
   ignored?: IgnoredChecks;
   onIgnoredChange?: (next: IgnoredChecks) => void;
   updateChecks?: boolean;
-  onUpdateChecksChange?: (v: boolean) => void;
+  onUpdateChecksChange: (v: boolean) => void;
   limits?: Limits;
-  onLimitsChange?: (next: Limits) => void;
+  onLimitsChange: (next: Limits) => void;
   notifyLevels?: NotifyLevels;
-  onNotifyLevelsChange?: (next: NotifyLevels) => void;
+  onNotifyLevelsChange: (next: NotifyLevels) => void;
 }
 
 // Comments stays first: it is the section the modal opens on, and the one most
@@ -529,7 +529,7 @@ function SettingCheckbox({
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
-  help?: ReactNode;
+  help: ReactNode;
   children: ReactNode;
 }) {
   // The help line describes the switch rather than naming it, so a screen
@@ -539,12 +539,12 @@ function SettingCheckbox({
     <label className="flex cursor-pointer select-none items-center gap-4 py-3.5">
       <span className="min-w-0 flex-1">
         <span id={`${id}-label`} className="block text-[15px] font-medium text-foreground">{children}</span>
-        {help && <span id={`${id}-help`} className="mt-0.5 block text-[13px] text-muted">{help}</span>}
+        <span id={`${id}-help`} className="mt-0.5 block text-[13px] text-muted">{help}</span>
       </span>
       <input
         type="checkbox"
         aria-labelledby={`${id}-label`}
-        aria-describedby={help ? `${id}-help` : undefined}
+        aria-describedby={`${id}-help`}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         className="relative h-[26px] w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-border transition-colors before:absolute before:top-[3px] before:left-[3px] before:h-5 before:w-5 before:rounded-full before:bg-foreground before:transition-transform checked:bg-accent checked:before:translate-x-[18px] checked:before:bg-background focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
@@ -684,11 +684,11 @@ export function SettingsModal({
   ignored = EMPTY_IGNORED,
   onIgnoredChange = () => {},
   updateChecks = false,
-  onUpdateChecksChange = () => {},
+  onUpdateChecksChange,
   limits = {},
-  onLimitsChange = () => {},
+  onLimitsChange,
   notifyLevels = DEFAULT_NOTIFY_LEVELS,
-  onNotifyLevelsChange = () => {},
+  onNotifyLevelsChange,
 }: SettingsModalProps) {
   // Read inside the component, not at module scope, so tests can stub it.
   const version = appVersion();

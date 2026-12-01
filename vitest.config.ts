@@ -14,6 +14,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],
+      // CI runs test:cov, so a change that leaves code untested fails the build.
+      thresholds: { 100: true },
       include: ["lib/**", "app/**", "components/**"],
       exclude: [
         "lib/types.ts",

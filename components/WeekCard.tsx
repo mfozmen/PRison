@@ -69,11 +69,10 @@ function DayBars({ label, perDay, dayLabels }: { label: string; perDay: number[]
 
 /** Loading, failed, or nothing in either week: one plain sentence instead of a
  * grid of zeros that reads like a broken card. */
-function State({ error, loading, empty, what }: { error: boolean; loading: boolean; empty: boolean; what: string }) {
+function State({ error, loading, what }: { error: boolean; loading: boolean; what: string }) {
   if (error) return <p className="text-sm text-muted">Couldn&apos;t load your {what} for the week. It tries again on the next visit.</p>;
   if (loading) return <p className="text-sm text-muted">Loading the week…</p>;
-  if (empty) return <p className="text-sm text-muted">No {what} in the last two weeks.</p>;
-  return null;
+  return <p className="text-sm text-muted">No {what} in the last two weeks.</p>;
 }
 
 const vs = (now: number, before: number) =>
@@ -88,7 +87,7 @@ export function WeekCard({ facts, now, error, offset }: { facts: ReviewFact[] | 
   return (
     <Card id="week-reviewing-heading" title="Your reviewing" note="teammates' PRs you reviewed">
       {error || facts === null || facts.length === 0 ? (
-        <State error={error} loading={facts === null} empty={facts?.length === 0} what="reviews" />
+        <State error={error} loading={facts === null} what="reviews" />
       ) : (
         <>
           <Tiles
@@ -118,7 +117,7 @@ export function MergedCard({ facts, now, error, offset }: { facts: MergedFact[] 
   return (
     <Card id="week-merged-heading" title="Your merged PRs" note="how long your PRs took, and who looked">
       {error || facts === null || facts.length === 0 ? (
-        <State error={error} loading={facts === null} empty={facts?.length === 0} what="merged PRs" />
+        <State error={error} loading={facts === null} what="merged PRs" />
       ) : (
         <>
           <Tiles

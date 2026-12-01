@@ -3863,6 +3863,7 @@ describe("Dashboard — auto refresh", () => {
   });
 
   it("badges the title and notifies when a poll finds new items while unfocused", async () => {
+    localStorage.setItem("prison.notifyLevels", JSON.stringify({ failing: "notify" }));
     localStorage.setItem("prison.autoRefresh", "true");
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
     render(<Dashboard orgs={ORGS} login="testuser" />);
@@ -3886,6 +3887,49 @@ describe("Dashboard — auto refresh", () => {
     // without ever having been looked at.
     fireEvent(window, new Event("focus"));
     expect(document.title).toBe("(1) PRison");
+  });
+
+  it("puts a red check in the feed and badge only by default, without a notification", async () => {
+    localStorage.setItem("prison.autoRefresh", "true");
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    render(<Dashboard orgs={ORGS} login="testuser" />);
+    expect(await screen.findByText("stuck pr")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+
+    stuckList = [STUCK_PR, NEW_STUCK_PR];
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+    expect(document.title).toBe("(1) PRison");
+    expect(constructed).toHaveLength(0);
+  });
+
+  it("notifies only the notify-level events of a poll that mixes kinds, and feeds the rest", async () => {
+    localStorage.setItem("prison.autoRefresh", "true");
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    render(<Dashboard orgs={ORGS} login="testuser" />);
+    expect(await screen.findByText("stuck pr")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+
+    // One PR goes ready (notify), a new one turns up red (feed only).
+    stuckList = [NEW_STUCK_PR];
+    readyList = [{ ...READY_PR, id: STUCK_PR.id, repo: STUCK_PR.repo, number: STUCK_PR.number }];
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+    expect(document.title).toBe("(2) PRison");
+    expect(constructed).toHaveLength(1);
+    expect(constructed[0].options?.body).toBe("acme/b #2 is ready to merge");
+  });
+
+  it("records nothing for a kind of event set to off", async () => {
+    localStorage.setItem("prison.notifyLevels", JSON.stringify({ failing: "off" }));
+    localStorage.setItem("prison.autoRefresh", "true");
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    render(<Dashboard orgs={ORGS} login="testuser" />);
+    expect(await screen.findByText("stuck pr")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+
+    stuckList = [STUCK_PR, NEW_STUCK_PR];
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+    expect(document.title).toBe("PRison");
+    expect(constructed).toHaveLength(0);
   });
 
   it("announces a PR that moved from stuck to ready — the id is not new, the news is", async () => {
@@ -3913,6 +3957,7 @@ describe("Dashboard — auto refresh", () => {
   });
 
   it("announces a check going red on a PR that was merely waiting", async () => {
+    localStorage.setItem("prison.notifyLevels", JSON.stringify({ failing: "notify" }));
     stuckList = [
       {
         ...STUCK_PR,
@@ -4148,6 +4193,7 @@ describe("Dashboard — auto refresh", () => {
   });
 
   it("accumulates the unseen count across polls", async () => {
+    localStorage.setItem("prison.notifyLevels", JSON.stringify({ failing: "notify" }));
     localStorage.setItem("prison.autoRefresh", "true");
     vi.spyOn(document, "hasFocus").mockReturnValue(false);
     render(<Dashboard orgs={ORGS} login="testuser" />);
@@ -4500,6 +4546,7 @@ describe("Dashboard — auto refresh", () => {
   });
 
   it("announces the second failure after a push reset the checks", async () => {
+    localStorage.setItem("prison.notifyLevels", JSON.stringify({ failing: "notify" }));
     // The quiet middle step still has to be recorded as seen, or the PR looks
     // like it never left "failing" and the re-run's failure goes unreported.
     localStorage.setItem("prison.autoRefresh", "true");

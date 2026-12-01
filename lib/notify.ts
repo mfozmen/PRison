@@ -199,6 +199,59 @@ export const PHRASES: Record<ItemStatus, string> = {
   comment: "— new reply",
 };
 
+/** What a detected event does: interrupt, only land in the feed (and the tab
+ * badge, which counts the feed), or nothing at all. Change detection is the
+ * same at every level; this only decides where an event goes. */
+export type NotifyLevel = "notify" | "feed" | "off";
+export type NotifyLevels = Record<ItemStatus, NotifyLevel>;
+
+export const NOTIFY_LEVEL_OPTIONS: { level: NotifyLevel; label: string }[] = [
+  { level: "notify", label: "Notify" },
+  { level: "feed", label: "Feed only" },
+  { level: "off", label: "Off" },
+];
+
+/** One row per status, in the order Settings lists them, with the default. A
+ * red check and an author answering your review land in the feed by default:
+ * they are frequent, and neither needs you this minute. */
+export const NOTIFY_EVENTS: { status: ItemStatus; label: string; level: NotifyLevel }[] = [
+  { status: "merged", label: "Your PR merged", level: "notify" },
+  { status: "ready", label: "Your PR is ready to merge", level: "notify" },
+  { status: "review", label: "Someone requested your review", level: "notify" },
+  { status: "comment", label: "A thread is waiting on you", level: "notify" },
+  { status: "approved", label: "Your PR was approved", level: "notify" },
+  { status: "changes-requested", label: "Changes requested on your PR", level: "notify" },
+  { status: "conflict", label: "Your PR hit a merge conflict", level: "notify" },
+  { status: "failing", label: "A check failed on your PR", level: "feed" },
+  { status: "answered", label: "A PR you reviewed was updated", level: "feed" },
+  { status: "pending", label: "A new PR of yours is waiting on checks or review", level: "notify" },
+];
+
+export const DEFAULT_NOTIFY_LEVELS = Object.fromEntries(
+  NOTIFY_EVENTS.map((e) => [e.status, e.level]),
+) as NotifyLevels;
+
+export const NOTIFY_LEVELS_KEY = "prison.notifyLevels";
+
+/** Stored choices over the defaults, so an event added later gets its default
+ * and a value this version doesn't know is ignored rather than trusted. */
+export function parseNotifyLevels(raw: string | null): NotifyLevels {
+  const levels = { ...DEFAULT_NOTIFY_LEVELS };
+  let stored: unknown;
+  try {
+    stored = raw ? JSON.parse(raw) : null;
+  } catch {
+    return levels;
+  }
+  if (!stored || typeof stored !== "object") return levels;
+  for (const [status, level] of Object.entries(stored)) {
+    if (Object.hasOwn(levels, status) && NOTIFY_LEVEL_OPTIONS.some((o) => o.level === level)) {
+      levels[status as ItemStatus] = level as NotifyLevel;
+    }
+  }
+  return levels;
+}
+
 /** Longest run of events spelled out before the rest collapses into a count.
  * A notification is glanced at, not read. */
 const MAX_LINES = 3;

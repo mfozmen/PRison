@@ -7,7 +7,7 @@ import { THEMES } from "@/lib/theme";
 
 // Every name typed into the required field carries that mark into storage.
 const required = (name: string) => ({ name, required: true });
-import { DEFAULT_POLL_INTERVAL_MS, POLL_INTERVAL_OPTIONS } from "@/lib/notify";
+import { DEFAULT_POLL_INTERVAL_MS, POLL_INTERVAL_OPTIONS, DEFAULT_NOTIFY_LEVELS } from "@/lib/notify";
 
 // Defaults for the filter/auto-refresh props so the tracked-checks tests stay
 // focused on their own concern.
@@ -869,6 +869,44 @@ describe("SettingsModal", () => {
       }),
     );
     expect(onPollIntervalChange).toHaveBeenCalledWith(target.ms);
+  });
+
+  it("sets one kind of event to feed only and leaves the others alone", () => {
+    const onNotifyLevelsChange = vi.fn();
+    render(
+      <SettingsModal
+        {...filterProps}
+        autoRefresh={true}
+        onNotifyLevelsChange={onNotifyLevelsChange}
+        availableRepos={[]}
+        value={emptyValue}
+        onChange={vi.fn()}
+        open={true}
+        onClose={vi.fn()}
+      />,
+    );
+    selectSection("Auto refresh");
+    const merged = screen.getByRole("radiogroup", { name: "Your PR merged" });
+    expect(within(merged).getByRole("radio", { name: "Notify" })).toBeChecked();
+    fireEvent.click(within(merged).getByRole("radio", { name: "Feed only" }));
+    expect(onNotifyLevelsChange).toHaveBeenCalledWith({ ...DEFAULT_NOTIFY_LEVELS, merged: "feed" });
+  });
+
+  it("keeps the per-event levels reachable with auto refresh off", () => {
+    render(
+      <SettingsModal
+        {...filterProps}
+        autoRefresh={false}
+        availableRepos={[]}
+        value={emptyValue}
+        onChange={vi.fn()}
+        open={true}
+        onClose={vi.fn()}
+      />,
+    );
+    selectSection("Auto refresh");
+    expect(screen.getByRole("radiogroup", { name: "A check failed on your PR" })).toBeInTheDocument();
+    expect(screen.getByText(/Notify needs auto refresh/)).toBeInTheDocument();
   });
 
   it("disables the interval while auto refresh is off", () => {

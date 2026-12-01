@@ -3902,6 +3902,22 @@ describe("Dashboard — auto refresh", () => {
     expect(constructed).toHaveLength(0);
   });
 
+  it("notifies only the notify-level events of a poll that mixes kinds, and feeds the rest", async () => {
+    localStorage.setItem("prison.autoRefresh", "true");
+    vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    render(<Dashboard orgs={ORGS} login="testuser" />);
+    expect(await screen.findByText("stuck pr")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+
+    // One PR goes ready (notify), a new one turns up red (feed only).
+    stuckList = [NEW_STUCK_PR];
+    readyList = [{ ...READY_PR, id: STUCK_PR.id, repo: STUCK_PR.repo, number: STUCK_PR.number }];
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS));
+    expect(document.title).toBe("(2) PRison");
+    expect(constructed).toHaveLength(1);
+    expect(constructed[0].options?.body).toBe("acme/b #2 is ready to merge");
+  });
+
   it("records nothing for a kind of event set to off", async () => {
     localStorage.setItem("prison.notifyLevels", JSON.stringify({ failing: "off" }));
     localStorage.setItem("prison.autoRefresh", "true");

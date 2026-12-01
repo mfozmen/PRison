@@ -245,7 +245,7 @@ export function parseNotifyLevels(raw: string | null): NotifyLevels {
   }
   if (!stored || typeof stored !== "object") return levels;
   for (const [status, level] of Object.entries(stored)) {
-    if (status in levels && NOTIFY_LEVEL_OPTIONS.some((o) => o.level === level)) {
+    if (Object.hasOwn(levels, status) && NOTIFY_LEVEL_OPTIONS.some((o) => o.level === level)) {
       levels[status as ItemStatus] = level as NotifyLevel;
     }
   }

@@ -18,6 +18,8 @@ import {
   shouldAnnounceInterval,
   parseNotifyLevels,
   DEFAULT_NOTIFY_LEVELS,
+  NOTIFY_EVENTS,
+  PHRASES,
   type StatusEvent,
 } from "./notify";
 import {
@@ -51,6 +53,16 @@ describe("parseNotifyLevels", () => {
       JSON.stringify({ merged: "off", failing: "notify", review: "loud", nope: "off" }),
     );
     expect(levels).toEqual({ ...DEFAULT_NOTIFY_LEVELS, merged: "off", failing: "notify" });
+  });
+
+  it("has a row for every status, so a kind added later can't go unlisted", () => {
+    const all = Object.keys(PHRASES).sort();
+    expect(NOTIFY_EVENTS.map((e) => e.status).sort()).toEqual(all);
+    expect(Object.keys(DEFAULT_NOTIFY_LEVELS).sort()).toEqual(all);
+  });
+
+  it("ignores inherited keys", () => {
+    expect(parseNotifyLevels('{"constructor":"off"}')).toEqual(DEFAULT_NOTIFY_LEVELS);
   });
 
   it("falls back to the defaults on garbage", () => {

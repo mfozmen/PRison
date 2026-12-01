@@ -892,6 +892,23 @@ describe("SettingsModal", () => {
     expect(onNotifyLevelsChange).toHaveBeenCalledWith({ ...DEFAULT_NOTIFY_LEVELS, merged: "feed" });
   });
 
+  it("keeps the per-event levels reachable with auto refresh off", () => {
+    render(
+      <SettingsModal
+        {...filterProps}
+        autoRefresh={false}
+        availableRepos={[]}
+        value={emptyValue}
+        onChange={vi.fn()}
+        open={true}
+        onClose={vi.fn()}
+      />,
+    );
+    selectSection("Auto refresh");
+    expect(screen.getByRole("radiogroup", { name: "A check failed on your PR" })).toBeInTheDocument();
+    expect(screen.getByText(/Notify needs auto refresh/)).toBeInTheDocument();
+  });
+
   it("disables the interval while auto refresh is off", () => {
     render(
       <SettingsModal

@@ -1917,7 +1917,7 @@ describe("parsePrComments", () => {
     });
 
     it("drops a bot review body once every thread it opened is resolved", () => {
-      const copilot = review({ author: { login: "review-bot", __typename: "Bot" } });
+      const copilot = review({ author: { login: "github-actions", __typename: "Bot" } });
       const from = (reviewId: string, isResolved: unknown) => ({
         ...thread({ isResolved }),
         origin: { nodes: [{ pullRequestReview: { id: reviewId } }] },

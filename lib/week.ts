@@ -58,7 +58,7 @@ export function summarize(facts: ReviewFact[], now: Date, weekOffset = 0): WeekS
   const { inWeek, perDay, dayLabels } = weekOf(facts, (f) => f.submittedAt, now, weekOffset);
   const waits = inWeek.map((f) => f.waitedMs).filter((w): w is number => w !== null);
   const longest = inWeek.reduce<ReviewFact | null>(
-    (best, f) => (f.waitedMs !== null && (best === null || f.waitedMs > (best.waitedMs ?? 0)) ? f : best),
+    (best, f) => (f.waitedMs !== null && (best === null || f.waitedMs > best.waitedMs!) ? f : best),
     null,
   );
   return {

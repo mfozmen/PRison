@@ -45,6 +45,19 @@ describe("GET /api/awaiting-reviewers", () => {
     expect(body[0].reviewers[0]).toMatchObject({ name: "alice", state: "requested" });
   });
 
+  it("flags a partial answer", async () => {
+    readTokenMock.mockResolvedValue("t");
+    queryMock.mockResolvedValue({ data: RAW, partial: true });
+    const res = await GET(new Request("http://x/api/awaiting-reviewers"));
+    expect(res.headers.get("X-Partial")).toBe("1");
+  });
+
+  it("answers 502 when GitHub fails", async () => {
+    readTokenMock.mockResolvedValue("t");
+    queryMock.mockRejectedValue(new Error("network down"));
+    expect((await GET(new Request("http://x/api/awaiting-reviewers"))).status).toBe(502);
+  });
+
   it("rejects a bad scope", async () => {
     readTokenMock.mockResolvedValue("t");
     expect((await GET(new Request("http://x/api/awaiting-reviewers?org=bad%20org"))).status).toBe(400);

@@ -208,6 +208,38 @@ describe("RepoCombobox", () => {
     expect(onChange).toHaveBeenCalledWith("org/a");
   });
 
+  it("Enter with nothing highlighted picks nothing and keeps the list open", () => {
+    const onChange = vi.fn();
+    render(<RepoCombobox value="" onChange={onChange} suggestions={["org/a"]} />);
+    const input = screen.getByRole("combobox", { name: "Repository" });
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("option", { name: "org/a" })).toBeInTheDocument();
+  });
+
+  it("other keys leave the open list and its highlight alone", () => {
+    const onChange = vi.fn();
+    render(<RepoCombobox value="" onChange={onChange} suggestions={["org/a", "org/b"]} />);
+    const input = screen.getByRole("combobox", { name: "Repository" });
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "ArrowDown" }); // -> org/a
+    fireEvent.keyDown(input, { key: "Tab" });
+    expect(screen.getByRole("option", { name: "org/a" })).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onChange).toHaveBeenCalledWith("org/a");
+  });
+
+  it("shows the repo name alone when the owner is hidden, and the full name on hover", () => {
+    const { rerender } = render(<RepoCombobox value="acme/web" onChange={vi.fn()} showOwner={false} />);
+    const input = screen.getByRole("combobox", { name: "Repository" });
+    expect(input).toHaveValue("web");
+    expect(input).toHaveAttribute("title", "acme/web");
+    rerender(<RepoCombobox value="" onChange={vi.fn()} showOwner={false} />);
+    expect(input).toHaveValue("");
+    expect(input).not.toHaveAttribute("title");
+  });
+
   it("ArrowUp moves the highlight back up and clamps at the top", () => {
     const onChange = vi.fn();
     render(

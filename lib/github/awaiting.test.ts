@@ -85,8 +85,44 @@ describe("parseAwaitingReviewers", () => {
     expect(p.reviewers).toEqual([{ name: "carol", team: false, state: "requested", since: "2026-11-12T09:00:00Z" }]);
   });
 
+  it("lists a reviewer asked twice once, and one with no name not at all", () => {
+    const [p] = parseAwaitingReviewers(raw(pr({
+      reviewRequests: { nodes: [requested("alice"), requested("alice"), { requestedReviewer: null }, null] },
+      timelineItems: { nodes: [null, { requestedReviewer: { login: "alice" } }, asked("alice", "2026-11-11T09:00:00Z")] },
+    })));
+    expect(p.reviewers).toEqual([{ name: "alice", team: false, state: "requested", since: "2026-11-11T09:00:00Z" }]);
+  });
+
+  it("waits from the oldest of several pending requests", () => {
+    const [p] = parseAwaitingReviewers(raw(pr({
+      reviewRequests: { nodes: [requested("alice"), requested("bob")] },
+      timelineItems: { nodes: [asked("alice", "2026-11-12T09:00:00Z"), asked("bob", "2026-11-11T09:00:00Z")] },
+    })));
+    expect(p.waitingSince).toBe("2026-11-11T09:00:00Z");
+  });
+
+  it("survives a sparse node: no connections, repository, draft flag or dates", () => {
+    const [p] = parseAwaitingReviewers(raw({
+      id: "PR_2", title: "t", url: "u", number: 2,
+      reviewRequests: { nodes: [requested("alice")] },
+    }));
+    expect(p).toMatchObject({ repo: "", isDraft: false, waitingSince: "" });
+    expect(p.reviewers).toEqual([{ name: "alice", team: false, state: "requested", since: "" }]);
+  });
+
+  it("dates the last push from the commit time when GitHub has no push date, then from the PR", () => {
+    const changes = { latestReviews: { nodes: [review("carol", "CHANGES_REQUESTED", "2026-11-09T09:00:00Z")] } };
+    const [committed] = parseAwaitingReviewers(raw(pr({
+      ...changes, commits: { nodes: [{ commit: { committedDate: "2026-11-10T08:00:00Z" } }] },
+    })));
+    expect(committed.waitingSince).toBe("2026-11-10T08:00:00Z");
+    const [opened] = parseAwaitingReviewers(raw(pr({ ...changes, commits: undefined })));
+    expect(opened.waitingSince).toBe("2026-11-10T09:00:00Z");
+  });
+
   it("skips PRs nobody is asked to review", () => {
     expect(parseAwaitingReviewers(raw(pr(), { notAPr: true }))).toEqual([]);
+    expect(parseAwaitingReviewers(raw({ id: "PR_3" }))).toEqual([]);
     expect(parseAwaitingReviewers({})).toEqual([]);
   });
 });

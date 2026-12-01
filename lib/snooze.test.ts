@@ -52,6 +52,10 @@ describe("parseSnoozes", () => {
     });
     expect(parseSnoozes("not json")).toEqual({});
     expect(parseSnoozes(null)).toEqual({});
+    expect(parseSnoozes("null")).toEqual({});
+    expect(parseSnoozes('{"a":null,"b":{"kind":"time","until":"2026-11-20T10:00:00Z"}}')).toEqual({
+      b: { kind: "time", until: "2026-11-20T10:00:00Z" },
+    });
   });
 });
 

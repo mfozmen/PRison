@@ -1155,6 +1155,18 @@ describe("parseReviewRequests", () => {
     expect(nonDraft.isDraft).toBe(false);
     expect(absentDraft.isDraft).toBe(false);
   });
+
+  it("carries the diff size when GitHub sent it, and leaves it out when not", () => {
+    const sized = {
+      search: { nodes: [
+        { id: "50", title: "sized", url: "u50", number: 50, updatedAt: "2026-06-24T00:00:00Z",
+          repository: { nameWithOwner: "acme/r" }, author: { login: "alice" }, timelineItems: { nodes: [] },
+          additions: 12, deletions: 3, changedFiles: 2 },
+      ] },
+    };
+    expect(parseReviewRequests(sized, "me")[0]).toMatchObject({ additions: 12, deletions: 3, changedFiles: 2 });
+    expect(parseReviewRequests(raw, "me")[0]).not.toHaveProperty("additions");
+  });
 });
 
 describe("parseReadyPrs", () => {
@@ -1805,6 +1817,21 @@ describe("parsePrComments", () => {
       // github-actions is dropped: a bot's conversation comment is a notification.
       expect(rows.map((r) => [r.source, r.author, r.isBot, r.commentedAt])).toEqual([
         ["conversation", "alice", false, "2026-07-03T00:00:00Z"],
+      ]);
+    });
+
+    it("links a conversation comment with no url to its PR, and drops one with no text", () => {
+      const r = withReviews([], [
+        { id: "IC_1", bodyText: "Ship it?", createdAt: "2026-07-03T00:00:00Z",
+          author: { login: "alice", __typename: "User" },
+          reactionGroups: [null, { viewerHasReacted: true }] },
+        { id: "IC_2", createdAt: "2026-07-04T00:00:00Z", author: { login: "bob", __typename: "User" } },
+      ]);
+      r.search.nodes[0].repository = null as never;
+      expect(parsePrComments(r, "mfozmen")).toEqual([
+        expect.objectContaining({
+          id: "IC_1", url: "https://gh/acme/b/pull/2", repo: "", source: "conversation", viewerReacted: true,
+        }),
       ]);
     });
 

@@ -9,6 +9,16 @@ describe("reviewMinutes", () => {
     expect(reviewMinutes({ additions: 1000, deletions: 240, changedFiles: 31 })).toBe(120);
   });
 
+  it("caps a diff bigger than the largest step at that step", () => {
+    expect(reviewMinutes({ additions: 5000, deletions: 1000, changedFiles: 200 })).toBe(120);
+  });
+
+  it("reads a missing field of a partial size as zero", () => {
+    expect(reviewMinutes({ additions: 45 })).toBe(5);
+    expect(reviewMinutes({ deletions: 45 })).toBe(5);
+    expect(reviewMinutes({ changedFiles: 7 })).toBe(10);
+  });
+
   it("says nothing when GitHub sent no size", () => {
     expect(reviewMinutes({})).toBeNull();
   });

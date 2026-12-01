@@ -1161,7 +1161,8 @@ export function Dashboard({ orgs, login }: DashboardProps) {
     ...visibleReady.map((pr): [string, string] => [pr.id, pr.readySince]),
   ]);
   const snoozeNow = new Date();
-  const asleep = (id: string) => isSnoozed(snoozes[id], marks.get(id) ?? "", snoozeNow);
+  // Both are only ever called with the id of a row on a visible list, which marks holds.
+  const asleep = (id: string) => isSnoozed(snoozes[id], marks.get(id)!, snoozeNow);
   // Forget what has woken or left the board, once a load has landed: before
   // that every list is empty and would wipe the lot.
   if (lastRefreshedAt) {
@@ -1169,7 +1170,7 @@ export function Dashboard({ orgs, login }: DashboardProps) {
     if (Object.keys(pruned).length !== Object.keys(snoozes).length) setSnoozes(pruned);
   }
   const snooze = (id: string, choice: SnoozeChoice) =>
-    setSnoozes((prev) => ({ ...prev, [id]: snoozeFor(choice, marks.get(id) ?? "", new Date()) }));
+    setSnoozes((prev) => ({ ...prev, [id]: snoozeFor(choice, marks.get(id)!, new Date()) }));
   const wake = (id: string) =>
     setSnoozes((prev) => {
       const next = { ...prev };

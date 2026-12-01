@@ -36,7 +36,7 @@ export function RepoCombobox({
   // Applied everywhere the box is filled from a repo rather than from typing,
   // so the displayed text and the value never disagree about which is which.
   const display = (repo: string) =>
-    showOwner ? repo : (repo.split("/").pop() ?? repo);
+    showOwner ? repo : repo.slice(repo.lastIndexOf("/") + 1);
   const [inputText, setInputText] = useState(() => display(value));
   const [items, setItems] = useState<string[]>([]);
   const [isOpen, setIsOpen] = useState(false);

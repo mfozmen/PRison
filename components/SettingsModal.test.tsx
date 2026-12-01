@@ -25,6 +25,9 @@ const filterProps = {
   notifPermission: "granted" as NotificationPermission,
   onEnableNotifications: vi.fn(),
   onTestNotification: vi.fn(),
+  onUpdateChecksChange: vi.fn(),
+  onLimitsChange: vi.fn(),
+  onNotifyLevelsChange: vi.fn(),
 };
 
 /** One section shows at a time; open the one under test with its tab, and
@@ -173,6 +176,27 @@ describe("SettingsModal", () => {
       orgs: { acme: [required("lint")] },
       repos: {},
     });
+  });
+
+  it("adds only on Enter, not on any other key", () => {
+    const onChange = vi.fn();
+    render(
+      <SettingsModal
+        {...filterProps}
+        owners={["acme"]}
+        availableRepos={[]}
+        value={emptyValue}
+        onChange={onChange}
+        open={true}
+        onClose={vi.fn()}
+      />,
+    );
+    selectSection("Checks");
+    const field = screen.getByRole("textbox", { name: "New check for acme" });
+    fireEvent.change(field, { target: { value: "lint" } });
+    fireEvent.keyDown(field, { key: "Tab" });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(field).toHaveValue("lint");
   });
 
   it("refuses a blank name and a name already in the list", () => {
@@ -806,6 +830,53 @@ describe("SettingsModal", () => {
       expect(screen.getByRole("searchbox", { name: "Search settings" })).toHaveFocus();
     });
 
+    it("says what the last refresh cost of the hourly allowance", () => {
+      render(
+        <SettingsModal
+          {...filterProps}
+          budget={{ cost: 3, remaining: 4997, resetAt: "2026-06-26T13:00:00Z" }}
+          availableRepos={[]}
+          value={emptyValue}
+          onChange={vi.fn()}
+          open={true}
+          onClose={vi.fn()}
+        />,
+      );
+      selectSection("Auto refresh");
+      expect(inSection().getByText("3 points")).toBeInTheDocument();
+      expect(inSection().getByText((4997).toLocaleString())).toBeInTheDocument();
+    });
+
+    it("leaves / to the field being typed in", () => {
+      render(
+        <SettingsModal
+          {...filterProps}
+          owners={["acme"]}
+          availableRepos={[]}
+          value={emptyValue}
+          onChange={vi.fn()}
+          open={true}
+          onClose={vi.fn()}
+        />,
+      );
+      selectSection("Checks");
+      const field = screen.getByRole("textbox", { name: "New check for acme" });
+      field.focus();
+      fireEvent.keyDown(field, { key: "/" });
+      expect(field).toHaveFocus();
+    });
+
+    it("clears the search with its clear button", () => {
+      renderOpen();
+      const box = screen.getByRole("searchbox", { name: "Search settings" });
+      fireEvent.change(box, { target: { value: "bot" } });
+      fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+      expect(box).toHaveValue("");
+      expect(screen.queryByRole("button", { name: "Clear search" })).toBeNull();
+      // Back to the cards.
+      expect(screen.getByRole("region", { name: "Comments" })).toBeInTheDocument();
+    });
+
     it("reopens on the first tab with an empty search after being closed elsewhere", () => {
       const props = {
         ...filterProps,
@@ -1245,6 +1316,35 @@ describe("SettingsModal — check for updates", () => {
       "polite",
     );
   });
+
+  /** Finds "Check for updates" through the search and runs it from there. */
+  function checkFromSearch() {
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search settings" }), {
+      target: { value: "updates" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
+  }
+
+  it("checks for updates right from the search results", async () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "1.6.0");
+    let answer: (v: unknown) => void = () => {};
+    vi.stubGlobal("fetch", vi.fn(() => new Promise((r) => (answer = r))));
+    renderAbout();
+    checkFromSearch();
+    expect(screen.getByText("Checking…")).toBeInTheDocument();
+    answer({ ok: true, json: async () => ({ tagName: "v1.6.0" }) });
+    expect(await screen.findByText("You're on the latest version.")).toBeInTheDocument();
+    expect(screen.queryByText("Checking…")).toBeNull();
+  });
+
+  it("says in the search results when the check failed", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 502 }));
+    renderAbout();
+    checkFromSearch();
+    expect(
+      await screen.findByText("Couldn't reach GitHub. Try again in a moment."),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("SettingsModal — owner defaults cover the personal account", () => {
@@ -1389,6 +1489,20 @@ describe("SettingsModal — appearance", () => {
     fireEvent.click(screen.getByRole("radio", { name: /Cyanotype/ }));
     expect(document.documentElement.dataset.mode).toBe("dark");
     expect(localStorage.getItem("prison.mode")).toBeNull();
+  });
+
+  it("previews the swatches on the other ground without switching the page", () => {
+    document.documentElement.dataset.mode = "dark";
+    const { container } = renderAppearance();
+    expect(screen.getByRole("button", { name: "Preview dark" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Preview light" }));
+    expect(screen.getByRole("button", { name: "Preview light" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Preview dark" })).toHaveAttribute("aria-pressed", "false");
+    const modes = Array.from(container.querySelectorAll("[aria-hidden='true'][data-theme]")).map((s) =>
+      s.getAttribute("data-mode"),
+    );
+    expect(modes).toEqual(THEMES.map(() => "light"));
+    expect(document.documentElement.dataset.mode).toBe("dark");
   });
 });
 
@@ -1540,6 +1654,17 @@ describe("SettingsModal — ignored checks", () => {
       orgs: { acme: ["nightly-e2e"] },
       repos: {},
     });
+  });
+
+  it("adds on Enter but not on other keys", () => {
+    const onIgnoredChange = vi.fn();
+    open({ onIgnoredChange });
+    selectSection("Checks");
+    const field = screen.getByLabelText("New ignored check for acme");
+    fireEvent.change(field, { target: { value: "nightly-e2e" } });
+    fireEvent.keyDown(field, { key: "Tab" });
+    expect(onIgnoredChange).not.toHaveBeenCalled();
+    expect(field).toHaveValue("nightly-e2e");
   });
 
   it("adds on Enter too", () => {

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.39.1](https://github.com/mfozmen/prison/compare/v1.39.0...v1.39.1) (2026-12-01)
+
+### Bug Fixes
+
+* a reply in a bot's thread answers its review body; dismissed reviews stop waiting ([#132](https://github.com/mfozmen/prison/issues/132)) ([47bf2ac](https://github.com/mfozmen/prison/commit/47bf2ac3ca8c887f02baab253a221d88c75307c2))
+
 ## [1.39.0](https://github.com/mfozmen/prison/compare/v1.38.0...v1.39.0) (2026-12-01)
 
 ### Features

@@ -514,13 +514,15 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
   // PR leaves every review body pending without a second code path.
   const viewerSpokeAt = viewerSpokeAtOf(pr, viewerLogin);
   // A bot review that opened inline threads (Copilot's summary) is answered by
-  // resolving them. Not a human's: a question in the box outlives its nits.
-  // With threads past the first page an open one may be unseen, so none drop.
+  // resolving or replying in each of them. Not a human's: a question in the box
+  // outlives its nits. With threads past the first page an open one may be
+  // unseen, so none drop.
   const openThreads = new Map<string, number>();
   const allThreads = pr.reviewThreads?.pageInfo?.hasNextPage ? [] : pr.reviewThreads?.nodes ?? [];
   for (const t of allThreads) {
     const reviewId = t?.origin?.nodes?.[0]?.pullRequestReview?.id;
-    if (reviewId) openThreads.set(reviewId, (openThreads.get(reviewId) ?? 0) + (t.isResolved ? 0 : 1));
+    const answered = t?.isResolved === true || t?.comments?.nodes?.[0]?.author?.login === viewerLogin;
+    if (reviewId) openThreads.set(reviewId, (openThreads.get(reviewId) ?? 0) + (answered ? 0 : 1));
   }
   return reviews
     .filter((r: any) => r?.id && r.submittedAt > viewerSpokeAt && r.state !== "DISMISSED")
@@ -549,15 +551,10 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
     } as PrComment));
 }
 
-// The viewer's own reviews count as speaking: a reply in a review thread is
-// filed as a review, and is where a bot's inline remarks get answered.
 function viewerSpokeAtOf(pr: any, viewerLogin: string): string {
-  return [
-    ...(pr.comments?.nodes ?? []).map((c: any) => c && { login: c.author?.login, at: c.createdAt }),
-    ...(pr.reviews?.nodes ?? []).map((r: any) => r && { login: r.author?.login, at: r.submittedAt }),
-  ]
-    .filter((s: any) => s?.login === viewerLogin && typeof s.at === "string")
-    .reduce((latest: string, s: any) => (s.at > latest ? s.at : latest), "");
+  return (pr.comments?.nodes ?? [])
+    .filter((c: any) => c?.author?.login === viewerLogin)
+    .reduce((latest: string, c: any) => (c.createdAt > latest ? c.createdAt : latest), "");
 }
 
 /**

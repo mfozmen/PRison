@@ -16,6 +16,10 @@ which in turn builds and pushes the Docker image.
   yourself still wins if you prefer.
 - The repo secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` exist, or the image
   workflow will fail after the release lands.
+- The npm package needs no secret: `@mfozmen/prison` trusts
+  `.github/workflows/publish-npm.yml` through npm trusted publishing (check
+  with `npm trust list @mfozmen/prison`). Renaming that workflow file breaks
+  the trust until it is set up again for the new name.
 
 ## Cut a release
 

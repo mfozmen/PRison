@@ -14,8 +14,8 @@ on:
 
 permissions:
   contents: read
-  # Provenance, and trusted publishing once it is set up on npmjs.com: npm
-  # proves the package was built here, from this tag.
+  # Trusted publishing: npm trusts this workflow's OIDC token instead of a
+  # stored npm token, and the provenance proves it was built here, from this tag.
   id-token: write
 
 jobs:
@@ -58,8 +58,6 @@ jobs:
           kill "$pid"
           [ "$code" = "200" ] || { echo "PRison did not answer: $code"; exit 1; }
 
+      # No token: the package trusts this workflow file on npmjs.com
+      # (npm trust github @mfozmen/prison --file publish-npm.yml --repo mfozmen/PRison).
       - run: npm publish ./npm-package --provenance --access public
-        env:
-          # Used until trusted publishing is configured for the package on
-          # npmjs.com; after that npm authenticates through id-token instead.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

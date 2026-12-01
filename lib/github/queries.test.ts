@@ -1832,6 +1832,35 @@ describe("parsePrComments", () => {
       expect(parsePrComments(withReviews([review(), early]), "mfozmen").map((c) => c.id)).toEqual(["rv1"]);
     });
 
+    it("drops a dismissed review body — it no longer asks anything", () => {
+      expect(parsePrComments(withReviews([review({ state: "DISMISSED" })]), "mfozmen")).toEqual([]);
+      expect(parsePrComments(withReviews([review({ state: "COMMENTED" })]), "mfozmen")).toHaveLength(1);
+    });
+
+    it("does not count the viewer's unsubmitted review as speaking", () => {
+      const pending = review({ id: "rv2", submittedAt: null, author: { login: "mfozmen", __typename: "User" } });
+      expect(parsePrComments(withReviews([review(), pending]), "mfozmen").map((c) => c.id)).toEqual(["rv1"]);
+    });
+
+    it("keeps a bot review that came after the viewer's thread reply", () => {
+      const reply = review({ id: "rv0", bodyText: "", submittedAt: "2026-07-01T00:00:00Z", author: { login: "mfozmen", __typename: "User" } });
+      const rereview = review({ author: { login: "github-actions", __typename: "Bot" } });
+      expect(parsePrComments(withReviews([reply, rereview]), "mfozmen").map((c) => c.id)).toEqual(["rv1"]);
+    });
+
+    it("lets a thread reply answer an earlier conversation comment too", () => {
+      const asked = { id: "IC_1", bodyText: "Why?", createdAt: "2026-07-01T00:00:00Z", author: { login: "alice", __typename: "User" } };
+      const reply = review({ id: "rv2", bodyText: "", submittedAt: "2026-07-02T00:00:00Z", author: { login: "mfozmen", __typename: "User" } });
+      expect(parsePrComments(withReviews([reply], [asked]), "mfozmen")).toEqual([]);
+    });
+
+    it("reads the viewer's last word past null and author-less entries", () => {
+      const reply = review({ id: "rv2", bodyText: "", submittedAt: "2026-07-03T00:00:00Z", author: { login: "mfozmen", __typename: "User" } });
+      const ghost = review({ id: "rv3", author: null });
+      const rows = parsePrComments(withReviews([null, ghost, review(), reply], [null, { author: null, createdAt: "2026-07-09T00:00:00Z" }]), "mfozmen");
+      expect(rows).toEqual([]);
+    });
+
     it("treats a conversation comment from the viewer after the review as the answer", () => {
       const answered = withReviews(
         [review()],

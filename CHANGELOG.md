@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.39.0](https://github.com/mfozmen/prison/compare/v1.38.0...v1.39.0) (2026-12-01)
+
+### Features
+
+* choose per kind of event whether it notifies, goes to the feed, or is off ([#130](https://github.com/mfozmen/prison/issues/130)) ([cf29bca](https://github.com/mfozmen/prison/commit/cf29bca56db5a12cddc193c64339469f9872b43a))
+
+### Bug Fixes
+
+* clear Copilot review bodies once their threads are resolved ([#128](https://github.com/mfozmen/prison/issues/128)) ([4cbdd87](https://github.com/mfozmen/prison/commit/4cbdd871e15acf2edc096461d5ceea48767b3252))
+
 ## [1.38.0](https://github.com/mfozmen/prison/compare/v1.37.0...v1.38.0) (2026-11-27)
 
 ### Features

@@ -113,6 +113,8 @@ Both live in this browser and cost nothing from GitHub.
   title); the last 100 events survive a reload. What moved while no tab was
   open shows there on the next load.
 - **Desktop notifications (opt-in)** for changes while you're on another tab.
+  Each kind of event can notify, go to the feed only, or be off; a red check
+  and an update on a PR you reviewed go to the feed only by default.
 - On a Mac, the [menu bar](#then-put-it-in-the-menu-bar-macos) keeps an unread
   count.
 
@@ -233,7 +235,7 @@ The sliders icon opens Settings: six tabs and a search box over all of them.
 | Tab | What's in it |
 | --- | --- |
 | **Comments** | Show bot comments; hide comments you reacted to or marked as seen. |
-| **Auto refresh** | On or off, how often, notification permission, and what a refresh costs. |
+| **Auto refresh** | On or off, how often, notification permission, what each kind of event does, and what a refresh costs. |
 | **Checks** | One owner/repo picker over **Tracked** and **Ignored** checks. |
 | **Limits** | How long each queue may wait before it shows as late. |
 | **Appearance** | The fourteen themes, each previewed in its real colours. |

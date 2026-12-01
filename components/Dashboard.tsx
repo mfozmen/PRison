@@ -88,6 +88,10 @@ import {
   serializeSnapshot,
   parseSnapshot,
   type StatusSnapshot,
+  DEFAULT_NOTIFY_LEVELS,
+  NOTIFY_LEVELS_KEY,
+  parseNotifyLevels,
+  type NotifyLevels,
 } from "@/lib/notify";
 import {
   ACTIVITY_KEY,
@@ -279,6 +283,8 @@ export function Dashboard({ orgs, login }: DashboardProps) {
   const [snoozes, setSnoozes] = useState<Snoozes>({});
   // How long each queue may wait before it is late; empty is off.
   const [limits, setLimits] = useState<Limits>({});
+  // Per kind of event: notify, feed only, or off.
+  const [notifyLevels, setNotifyLevels] = useState<NotifyLevels>(DEFAULT_NOTIFY_LEVELS);
   // The weekly look back; null until it has loaded.
   const [week, setWeek] = useState<ReviewFact[] | null>(null);
   const [weekError, setWeekError] = useState(false);
@@ -612,6 +618,7 @@ export function Dashboard({ orgs, login }: DashboardProps) {
     const storedTimeBudget = localStorage.getItem("prison.timeBudget");
     const storedSnoozes = localStorage.getItem("prison.snoozes");
     const storedLimits = localStorage.getItem("prison.limits");
+    const storedNotifyLevels = localStorage.getItem(NOTIFY_LEVELS_KEY);
     const storedActivity = localStorage.getItem(ACTIVITY_KEY);
     // Refs, not state: the detection effect reads them, and a restored
     // snapshot must be in place before the first fetch lands or that fetch
@@ -675,6 +682,7 @@ export function Dashboard({ orgs, login }: DashboardProps) {
       if (budgetChoice) setTimeBudget(budgetChoice);
       setSnoozes(parseSnoozes(storedSnoozes));
       setLimits(parseLimits(storedLimits));
+      setNotifyLevels(parseNotifyLevels(storedNotifyLevels));
       // "blocker" (old value) falls through → stays "flat" (default)
       setTracked(parseTracked(storedTracked));
       setIgnored(parseIgnored(storedIgnored));
@@ -738,6 +746,11 @@ export function Dashboard({ orgs, login }: DashboardProps) {
     if (!hydrated) return;
     localStorage.setItem("prison.limits", JSON.stringify(limits));
   }, [limits, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    localStorage.setItem(NOTIFY_LEVELS_KEY, JSON.stringify(notifyLevels));
+  }, [notifyLevels, hydrated]);
 
   // The look back changes slowly and costs a query, so it is cached per scope
   // and asked again only when the copy is half a day old.
@@ -1356,16 +1369,21 @@ export function Dashboard({ orgs, login }: DashboardProps) {
     if (catchUp) catchUpRef.current = false;
     if (pollGen !== lastPollGenRef.current || catchUp) {
       lastPollGenRef.current = pollGen;
-      if (events.length > 0) {
+      // Filtered only here: the snapshot above still records every status, so
+      // turning a kind back on never replays what moved while it was off.
+      const fed = events.filter((e) => notifyLevels[e.status] !== "off");
+      if (fed.length > 0) {
         // Recorded whether or not the tab is focused: the feed is a timeline,
         // and something that moved while the user was looking still belongs in
         // it. The notification keeps the focus condition — it exists to
         // interrupt, and interrupting someone already looking is noise.
-        setActivity((log) => appendEvents(log, events, new Date()));
+        setActivity((log) => appendEvents(log, fed, new Date()));
         // This poll's events only. The accumulated history has a home now, and
         // re-announcing everything still unseen would repeat older events on
         // every poll, since unseen no longer clears when the tab regains focus.
-        if (!catchUp && !document.hasFocus()) showChangeNotification(events);
+        if (!catchUp && !document.hasFocus()) {
+          showChangeNotification(fed.filter((e) => notifyLevels[e.status] === "notify"));
+        }
       }
     }
   });
@@ -1639,6 +1657,8 @@ export function Dashboard({ orgs, login }: DashboardProps) {
         onUpdateChecksChange={setUpdateChecks}
         limits={limits}
         onLimitsChange={setLimits}
+        notifyLevels={notifyLevels}
+        onNotifyLevelsChange={setNotifyLevels}
       />
       <main className="mx-auto flex w-full flex-1 flex-col gap-7 px-4 py-8 sm:px-6 lg:px-8">
         {isPending && (

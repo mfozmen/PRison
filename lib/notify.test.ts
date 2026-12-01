@@ -16,6 +16,8 @@ import {
   POLL_INTERVAL_OPTIONS,
   DEFAULT_POLL_INTERVAL_MS,
   shouldAnnounceInterval,
+  parseNotifyLevels,
+  DEFAULT_NOTIFY_LEVELS,
   type StatusEvent,
 } from "./notify";
 import {
@@ -34,6 +36,29 @@ afterEach(() => {
 });
 
 const EMPTY = { ready: [], stuck: [], reviews: [], comments: [], closed: [], reviewed: [] };
+
+describe("parseNotifyLevels", () => {
+  it("defaults a red check and an answered review to the feed, the rest to notify", () => {
+    const levels = parseNotifyLevels(null);
+    expect(levels.failing).toBe("feed");
+    expect(levels.answered).toBe("feed");
+    expect(levels.merged).toBe("notify");
+    expect(levels.pending).toBe("notify");
+  });
+
+  it("lays stored choices over the defaults and ignores what it doesn't know", () => {
+    const levels = parseNotifyLevels(
+      JSON.stringify({ merged: "off", failing: "notify", review: "loud", nope: "off" }),
+    );
+    expect(levels).toEqual({ ...DEFAULT_NOTIFY_LEVELS, merged: "off", failing: "notify" });
+  });
+
+  it("falls back to the defaults on garbage", () => {
+    expect(parseNotifyLevels("{")).toEqual(DEFAULT_NOTIFY_LEVELS);
+    expect(parseNotifyLevels("[]")).toEqual(DEFAULT_NOTIFY_LEVELS);
+    expect(parseNotifyLevels("null")).toEqual(DEFAULT_NOTIFY_LEVELS);
+  });
+});
 
 describe("parsePollInterval", () => {
   it("accepts any offered option", () => {

@@ -18,7 +18,13 @@ import type {
 } from "@/lib/tracked-checks";
 import { EMPTY_IGNORED, type IgnoredChecks } from "@/lib/ignored-checks";
 import { RepoCombobox } from "./RepoCombobox";
-import { POLL_INTERVAL_OPTIONS } from "@/lib/notify";
+import {
+  POLL_INTERVAL_OPTIONS,
+  DEFAULT_NOTIFY_LEVELS,
+  NOTIFY_EVENTS,
+  NOTIFY_LEVEL_OPTIONS,
+  type NotifyLevels,
+} from "@/lib/notify";
 import {
   PROJECT_URL,
   PROJECT_LABEL,
@@ -73,6 +79,8 @@ export interface SettingsModalProps {
   onUpdateChecksChange?: (v: boolean) => void;
   limits?: Limits;
   onLimitsChange?: (next: Limits) => void;
+  notifyLevels?: NotifyLevels;
+  onNotifyLevelsChange?: (next: NotifyLevels) => void;
 }
 
 // Comments stays first: it is the section the modal opens on, and the one most
@@ -572,6 +580,7 @@ const SEARCH_INDEX: SearchEntry[] = [
   { section: "auto-refresh", label: "Auto refresh", help: "Checks GitHub on a schedule while a PRison tab is open", kind: "toggle", toggle: "autoRefresh" },
   { section: "auto-refresh", label: "Refresh interval", help: "How often auto refresh checks: minutes, hourly", kind: "open" },
   { section: "auto-refresh", label: "Desktop notifications", help: "Notify about changes that land while you're on another tab", kind: "open" },
+  { section: "auto-refresh", label: "Notify per event", help: "Notify, feed only, or off for merges, reviews, replies and more", kind: "open" },
   { section: "checks", label: "Tracked checks", help: "Checks a PR needs, shown as Awaiting until they report", kind: "open" },
   { section: "checks", label: "Ignored checks", help: "Broken checks that stop holding PRs out of Ready to merge", kind: "open" },
   { section: "limits", label: "Wait limits", help: "How long each queue may wait before it shows as late", kind: "open" },
@@ -678,6 +687,8 @@ export function SettingsModal({
   onUpdateChecksChange = () => {},
   limits = {},
   onLimitsChange = () => {},
+  notifyLevels = DEFAULT_NOTIFY_LEVELS,
+  onNotifyLevelsChange = () => {},
 }: SettingsModalProps) {
   // Read inside the component, not at module scope, so tests can stub it.
   const version = appVersion();
@@ -1118,6 +1129,43 @@ export function SettingsModal({
                         <span className="rounded-full bg-danger/15 px-2.5 py-1 text-xs font-semibold text-danger">Blocked</span>
                       )}
                     </div>
+                  )}
+                  {autoRefresh && (
+                    <fieldset className="py-3">
+                      <legend className="text-[15px] font-medium text-foreground">Per event</legend>
+                      <p className="mt-0.5 mb-2 text-[13px] text-muted">
+                        Feed only records it in the activity feed and the tab badge without interrupting you.
+                      </p>
+                      {NOTIFY_EVENTS.map((e) => (
+                        <div key={e.status} className="flex flex-wrap items-center gap-3 py-1.5">
+                          <span className="min-w-0 flex-1 text-sm text-foreground">{e.label}</span>
+                          <div
+                            role="radiogroup"
+                            aria-label={e.label}
+                            className="flex rounded-full border border-border bg-background p-1"
+                          >
+                            {NOTIFY_LEVEL_OPTIONS.map((o) => (
+                              <label
+                                key={o.level}
+                                className={`flex min-h-[28px] cursor-pointer items-center rounded-full px-3 text-xs font-medium ${
+                                  notifyLevels[e.status] === o.level ? "bg-foreground text-background" : "text-muted"
+                                }`}
+                              >
+                                <input
+                                  type="radio"
+                                  name={`prison-notify-${e.status}`}
+                                  value={o.level}
+                                  checked={notifyLevels[e.status] === o.level}
+                                  onChange={() => onNotifyLevelsChange({ ...notifyLevels, [e.status]: o.level })}
+                                  className="sr-only"
+                                />
+                                {o.label}
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </fieldset>
                   )}
                   {autoRefresh && notifPermission === "default" && (
                     <p className="py-3 text-xs text-muted">

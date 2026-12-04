@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.39.2](https://github.com/mfozmen/prison/compare/v1.39.1...v1.39.2) (2026-12-04)
+
+### Bug Fixes
+
+* refresh the weekly insights hourly, so today's reviews show up ([#135](https://github.com/mfozmen/prison/issues/135)) ([9e194db](https://github.com/mfozmen/prison/commit/9e194db90f89400d5c69853199e0159ef8a8d368))
+
 ## [1.39.1](https://github.com/mfozmen/prison/compare/v1.39.0...v1.39.1) (2026-12-01)
 
 ### Bug Fixes

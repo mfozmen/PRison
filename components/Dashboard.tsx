@@ -103,7 +103,7 @@ import {
 } from "@/lib/activity";
 
 // The look back is asked once in this long per scope, not on every refresh.
-const WEEK_TTL_MS = 12 * 3_600_000;
+const WEEK_TTL_MS = 3_600_000;
 const WEEK_KEY = "prison.week";
 const MERGED_KEY = "prison.merged";
 
@@ -753,7 +753,7 @@ export function Dashboard({ orgs, login }: DashboardProps) {
   }, [notifyLevels, hydrated]);
 
   // The look back changes slowly and costs a query, so it is cached per scope
-  // and asked again only when the copy is half a day old.
+  // and asked again only when the copy is an hour old, so a review shows the same hour.
   useEffect(() => {
     if (!hydrated) return;
     const qs = scopeQuery(selectedOrg, selectedRepo, login);

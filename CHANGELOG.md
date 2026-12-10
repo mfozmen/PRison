@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.39.3](https://github.com/mfozmen/prison/compare/v1.39.2...v1.39.3) (2026-12-10)
+
+### Bug Fixes
+
+* keep an approved PR in ready to merge while GitHub recomputes its merge state ([#136](https://github.com/mfozmen/prison/issues/136)) ([4185063](https://github.com/mfozmen/prison/commit/418506320daea82a40bc7ff0c5142baea7cb4995))
+
 ## [1.39.2](https://github.com/mfozmen/prison/compare/v1.39.1...v1.39.2) (2026-12-04)
 
 ### Bug Fixes

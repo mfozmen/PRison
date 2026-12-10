@@ -28,7 +28,7 @@ export async function GET(request: Request) {
       answers.push(await ghQuery(token, READY_PRS_QUERY, vars));
     }
     // The list and its X-Partial come from the last answer alone; every answer was paid for.
-    const { data, partial } = answers[answers.length - 1];
+    const { data, partial } = answers.at(-1)!;
     return Response.json(parseReadyPrs(data), {
       headers: budgetHeaders(
         sumBudgets(...answers.map((a) => a.data)),

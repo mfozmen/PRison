@@ -159,6 +159,18 @@ describe("when GitHub has not worked out mergeability yet", () => {
     expect(res.headers.get("X-Cost")).toBe("7");
   });
 
+  it("asks only once more, and drops a PR still UNKNOWN after it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    readTokenMock.mockResolvedValue("t");
+    queryMock.mockResolvedValue({ data: withState("UNKNOWN", 3), partial: false });
+    const pending = GET(req("http://x/api/ready-to-merge"));
+    await vi.advanceTimersByTimeAsync(5000);
+    const res = await pending;
+    vi.useRealTimers();
+    expect(queryMock).toHaveBeenCalledTimes(2);
+    expect(await res.json()).toHaveLength(0);
+  });
+
   it("does not ask again when every state is already known", async () => {
     readTokenMock.mockResolvedValue("t");
     queryMock.mockResolvedValue({ data: withState("CLEAN", 3), partial: false });

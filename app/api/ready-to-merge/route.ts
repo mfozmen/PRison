@@ -22,15 +22,16 @@ export async function GET(request: Request) {
   if ("error" in scoped) return new Response(scoped.error, { status: 400 });
   try {
     const vars = { q: searchQuery("ready", scoped.scope) };
-    const first = await ghQuery(token, READY_PRS_QUERY, vars);
-    let { data, partial } = first;
-    if (hasUnknown(data)) {
+    const answers = [await ghQuery(token, READY_PRS_QUERY, vars)];
+    if (hasUnknown(answers[0].data)) {
       await new Promise((r) => setTimeout(r, UNKNOWN_RETRY_MS));
-      ({ data, partial } = await ghQuery(token, READY_PRS_QUERY, vars));
+      answers.push(await ghQuery(token, READY_PRS_QUERY, vars));
     }
+    // The list and its X-Partial come from the last answer alone; every answer was paid for.
+    const { data, partial } = answers[answers.length - 1];
     return Response.json(parseReadyPrs(data), {
       headers: budgetHeaders(
-        sumBudgets(first.data, ...(data === first.data ? [] : [data])),
+        sumBudgets(...answers.map((a) => a.data)),
         partial ? { "X-Partial": "1" } : {},
       ),
     });

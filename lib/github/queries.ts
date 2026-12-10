@@ -437,7 +437,7 @@ export const PR_COMMENTS_QUERY = `
 // next .filter throw, and /api/pr-comments has no try/catch to turn that into
 // the documented 502 — it would escape as a 500 and take the other search's
 // results down with it.
-function searchNodes(raw: any): any[] {
+export function searchNodes(raw: any): any[] {
   const nodes = raw?.search?.nodes;
   return Array.isArray(nodes) ? nodes : [];
 }

@@ -135,6 +135,51 @@ describe("GET /api/ready-to-merge", () => {
   });
 });
 
+// GitHub answers UNKNOWN while it recomputes mergeability after the base moved;
+// the first ask starts that work, so a second one a moment later settles it.
+describe("when GitHub has not worked out mergeability yet", () => {
+  const withState = (state: string, cost: number) => ({
+    search: { nodes: [{ ...READY_RAW.search.nodes[0], mergeStateStatus: state }] },
+    rateLimit: { cost, remaining: 4000, resetAt: "2026-08-27T13:00:00.000Z" },
+  });
+
+  it("asks once more and lists the PR once it reads CLEAN", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    readTokenMock.mockResolvedValue("t");
+    queryMock
+      .mockResolvedValueOnce({ data: withState("UNKNOWN", 3), partial: false })
+      .mockResolvedValueOnce({ data: withState("CLEAN", 4), partial: false });
+    const pending = GET(req("http://x/api/ready-to-merge"));
+    await vi.advanceTimersByTimeAsync(2000);
+    const res = await pending;
+    vi.useRealTimers();
+    expect(queryMock).toHaveBeenCalledTimes(2);
+    expect(await res.json()).toHaveLength(1);
+    // Both asks were paid for, so both are reported.
+    expect(res.headers.get("X-Cost")).toBe("7");
+  });
+
+  it("asks only once more, and drops a PR still UNKNOWN after it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    readTokenMock.mockResolvedValue("t");
+    queryMock.mockResolvedValue({ data: withState("UNKNOWN", 3), partial: false });
+    const pending = GET(req("http://x/api/ready-to-merge"));
+    await vi.advanceTimersByTimeAsync(5000);
+    const res = await pending;
+    vi.useRealTimers();
+    expect(queryMock).toHaveBeenCalledTimes(2);
+    expect(await res.json()).toHaveLength(0);
+  });
+
+  it("does not ask again when every state is already known", async () => {
+    readTokenMock.mockResolvedValue("t");
+    queryMock.mockResolvedValue({ data: withState("CLEAN", 3), partial: false });
+    const res = await GET(req("http://x/api/ready-to-merge"));
+    expect(queryMock).toHaveBeenCalledTimes(1);
+    expect(res.headers.get("X-Cost")).toBe("3");
+  });
+});
+
 // A spent hourly budget reaches every route, and the board can only name it
 // if every route says so rather than flattening it into a bare 502.
 describe("when GitHub's hourly budget is spent", () => {

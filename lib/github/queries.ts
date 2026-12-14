@@ -7,7 +7,7 @@ import type { MergedFact, ReviewFact } from "@/lib/week";
 // scope is optional: when omitted, the search spans every repo the token can
 // see (the user's personal account plus all accessible organizations).
 // Callers pass a ready-made qualifier string such as "org:acme" or "user:mfozmen".
-export type SearchKind = "author" | "review" | "ready" | "closed" | "reviewed";
+export type SearchKind = "author" | "review" | "ready" | "closed" | "reviewed" | "mentioned";
 
 // Whose PRs each list is about.
 //
@@ -28,6 +28,9 @@ const WHO: Record<SearchKind, string> = {
   closed: OWN_PRS,
   review: "review-requested:@me",
   reviewed: "reviewed-by:@me -author:@me",
+  // PRs that tag the viewer but sit in neither leg above, so a mention from a
+  // non-reviewer is not lost. Requested reviewers are the review list's job.
+  mentioned: "mentions:@me -author:@me -reviewed-by:@me -review-requested:@me",
 };
 
 export function searchQuery(kind: SearchKind, scope?: string): string {
@@ -43,7 +46,7 @@ export function searchQuery(kind: SearchKind, scope?: string): string {
   // searches it is not bounded by the viewer's own PR count, so a heavy
   // reviewer overflows 50 rows and the default relevance order would hand back
   // an arbitrary subset — dropping exactly the recent threads this exists for.
-  const sort = kind === "closed" || kind === "reviewed" ? " sort:updated-desc" : "";
+  const sort = kind === "closed" || kind === "reviewed" || kind === "mentioned" ? " sort:updated-desc" : "";
   return `${state} is:pr ${who}${scopePart}${sort}`;
 }
 
@@ -549,6 +552,30 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
       viewerReacted: (r.reactionGroups ?? []).some((g: any) => g?.viewerHasReacted === true),
       viewerStarted: false,
     } as PrComment));
+}
+
+/**
+ * Comments on someone else's PR that @-mention the viewer and are still waiting
+ * on them. Same turn rules as parsePrComments; the raw nodes are narrowed to the
+ * mentioning comments first (the viewer's own stay, they set "last spoke").
+ * Rows carry viewerStarted, so they stand on their own like the reviewed leg's.
+ */
+export function parseMentions(raw: any, viewerLogin: string): PrComment[] {
+  // GitHub logins are [A-Za-z0-9-] only, so the login needs no escaping.
+  const tag = new RegExp(String.raw`@${viewerLogin}(?![\w-])`, "i");
+  const mentions = (c: any) => tag.test(c?.bodyText ?? "");
+  const nodes = searchNodes(raw).map((pr: any) => ({
+    ...pr,
+    reviews: pr?.reviews && { nodes: (pr.reviews.nodes ?? []).filter(mentions) },
+    comments: pr?.comments && {
+      nodes: (pr.comments.nodes ?? []).filter((c: any) => mentions(c) || c?.author?.login === viewerLogin),
+    },
+    reviewThreads: pr?.reviewThreads && {
+      ...pr.reviewThreads,
+      nodes: (pr.reviewThreads.nodes ?? []).filter((t: any) => mentions(t?.comments?.nodes?.[0])),
+    },
+  }));
+  return parsePrComments({ search: { nodes } }, viewerLogin).map((c) => ({ ...c, viewerStarted: true }));
 }
 
 function viewerSpokeAtOf(pr: any, viewerLogin: string): string {

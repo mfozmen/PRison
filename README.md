@@ -28,7 +28,7 @@ or reply you owe holds up someone else's work. Oldest first within each column.
 | | Column | What's in it |
 | --- | --- | --- |
 | **Others' PRs** | **Waiting on your review** | A teammate is blocked on you; each row has a rough [review time](#next-move). |
-| | **Replies on their PRs** | You left a review comment on their PR and they answered. [More](#comments-and-reviews) |
+| | **Replies on their PRs** | You left a review comment on their PR and they answered, or someone @-mentioned you on a PR you don't review. [More](#comments-and-reviews) |
 | **Your PRs** | **Stuck on checks** | Held back by CI, a conflict or a branch rule, with the reason on each row. |
 | | **Comments on your PRs** | Review comments on your PRs where the last word isn't yours. [More](#comments-and-reviews) |
 | | **Waiting on others** | Waiting on somebody else's review: who, and how long. [More](#waiting-on-others) |
@@ -79,7 +79,8 @@ in "N things want you", since the move isn't yours.
 - **Bots** write most review comments, so they stay hidden unless you turn
   them on. A bot's plain PR comment (release notes, coverage) is never a row.
 - **Split by whose PR it is.** Answers on threads you started on a teammate's
-  PR sit under Others' PRs; comments on your own PRs sit under Your PRs.
+  PR sit under Others' PRs, and so do comments that @-mention you on a PR you
+  neither wrote nor reviewed; comments on your own PRs sit under Your PRs.
 - **Comments and stuck PRs point at each other.** A stuck row says **2 comments
   wait on your reply** and jumps to them; a comment on a stuck PR is marked
   **PR stuck**.

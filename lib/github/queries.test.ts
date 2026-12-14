@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { searchQuery, parseStuckPrs, parseReviewRequests, parseOrgs, parseReadyPrs, parseRepoSearch, parsePrComments, parseClosedPrs, parseReviewedPrs, PR_COMMENTS_QUERY, REVIEWED_PRS_QUERY, STUCK_PRS_QUERY, READY_PRS_QUERY } from "./queries";
+import { searchQuery, parseStuckPrs, parseReviewRequests, parseOrgs, parseReadyPrs, parseRepoSearch, parsePrComments, parseMentions, parseClosedPrs, parseReviewedPrs, PR_COMMENTS_QUERY, REVIEWED_PRS_QUERY, STUCK_PRS_QUERY, READY_PRS_QUERY } from "./queries";
 
 describe("searchQuery", () => {
   it("scopes author search to the org", () => {
@@ -2295,5 +2295,81 @@ describe("a changes-requested verdict that has been superseded", () => {
       });
       expect(pr.reviewDecision).toBe(decision);
     }
+  });
+});
+
+describe("parseMentions", () => {
+  it("survives a sparse or malformed payload without inventing rows", () => {
+    const raw = {
+      search: {
+        nodes: [
+          null,
+          { id: "PR_1" },
+          { id: "PR_2", reviews: {}, comments: {}, reviewThreads: {} },
+          {
+            id: "PR_3",
+            reviews: { nodes: [null, { id: "r1" }] },
+            comments: { nodes: [null, { id: "c1", author: null }] },
+            reviewThreads: { nodes: [null, { id: "t1", isResolved: false }] },
+          },
+        ],
+      },
+    };
+    expect(parseMentions(raw, "octocat")).toEqual([]);
+  });
+
+  it("drops a tag the viewer already answered, keeps one after their reply", () => {
+    const comment = (id: string, login: string, bodyText: string, createdAt: string) => ({
+      id, bodyText, createdAt, author: { login, __typename: "User" },
+    });
+    const raw = {
+      search: {
+        nodes: [
+          {
+            id: "PR_1",
+            number: 1,
+            url: "https://gh/acme/a/pull/1",
+            repository: { nameWithOwner: "acme/a" },
+            reviews: { nodes: [{ id: "r1", bodyText: "@octocat thoughts?", submittedAt: "2026-07-01T00:00:00Z", state: "COMMENTED", author: { login: "bob", __typename: "User" } }] },
+            comments: {
+              nodes: [
+                comment("c1", "bob", "@octocat ping", "2026-07-01T00:00:00Z"),
+                comment("c2", "octocat", "looking", "2026-07-02T00:00:00Z"),
+                comment("c3", "bob", "@octocat one more", "2026-07-03T00:00:00Z"),
+              ],
+            },
+            reviewThreads: { nodes: [] },
+          },
+        ],
+      },
+    };
+    expect(parseMentions(raw, "octocat").map((c) => c.id)).toEqual(["c3"]);
+  });
+
+  it("keeps a thread whose last comment tags the viewer, and drops one that does not", () => {
+    const thread = (id: string, bodyText: string) => ({
+      id,
+      isResolved: false,
+      path: "a.ts",
+      comments: { nodes: [{ author: { login: "bob", __typename: "User" }, bodyText, createdAt: "2026-07-01T00:00:00Z" }] },
+    });
+    const raw = {
+      search: {
+        nodes: [
+          {
+            id: "PR_1",
+            number: 1,
+            url: "https://gh/acme/a/pull/1",
+            repository: { nameWithOwner: "acme/a" },
+            reviews: { nodes: [] },
+            comments: { nodes: [] },
+            reviewThreads: { nodes: [thread("t1", "what do you think, @octocat?"), thread("t2", "nope")] },
+          },
+        ],
+      },
+    };
+    const rows = parseMentions(raw, "octocat");
+    expect(rows.map((c) => c.id)).toEqual(["t1"]);
+    expect(rows[0].viewerStarted).toBe(true);
   });
 });

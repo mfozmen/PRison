@@ -72,6 +72,9 @@ beforeEach(() => {
   readTokenMock.mockReset();
   readLoginMock.mockReset();
   queryMock.mockReset();
+  // The mentions leg answers empty unless a test says otherwise, so the
+  // two-leg tests below keep testing what they always did.
+  queryMock.mockResolvedValue({ data: { search: { nodes: [] } }, partial: false });
 });
 
 describe("GET /api/pr-comments", () => {
@@ -182,6 +185,7 @@ describe("GET /api/pr-comments", () => {
     expect(queryMock.mock.calls.map((c) => c[2].q)).toEqual([
       "is:open is:pr author:@me org:acme",
       "is:open is:pr reviewed-by:@me -author:@me org:acme sort:updated-desc",
+      "is:open is:pr mentions:@me -author:@me -reviewed-by:@me -review-requested:@me org:acme sort:updated-desc",
     ]);
   });
 
@@ -192,7 +196,7 @@ describe("GET /api/pr-comments", () => {
     readLoginMock.mockResolvedValue("mfozmen");
     queryMock.mockResolvedValue({ data: { search: { nodes: [] } }, partial: false });
     await GET(req("http://x/api/pr-comments"));
-    expect(queryMock.mock.calls.map((c) => c[2].withStarter)).toEqual([false, true]);
+    expect(queryMock.mock.calls.map((c) => c[2].withStarter)).toEqual([false, true, false]);
   });
 
   it("asks for review bodies only on the own-PR leg", async () => {
@@ -203,7 +207,7 @@ describe("GET /api/pr-comments", () => {
     readLoginMock.mockResolvedValue("mfozmen");
     queryMock.mockResolvedValue({ data: { search: { nodes: [] } }, partial: false });
     await GET(req("http://x/api/pr-comments"));
-    expect(queryMock.mock.calls.map((c) => c[2].withReviews)).toEqual([true, false]);
+    expect(queryMock.mock.calls.map((c) => c[2].withReviews)).toEqual([true, false, true]);
   });
 
   it("keeps only viewer-raised threads from the reviewed-PR search", async () => {
@@ -249,7 +253,7 @@ describe("GET /api/pr-comments", () => {
     const mine = await (await GET(req("http://x/api/pr-comments"))).json();
     expect(mine.map((c: { id: string }) => c.id)).toEqual(["t9"]);
 
-    queryMock.mockReset();
+    queryMock.mockClear();
     queryMock
       .mockResolvedValueOnce({ data: { search: { nodes: [] } }, partial: false })
       .mockResolvedValueOnce({ data: reviewedRaw("bob"), partial: false });
@@ -339,6 +343,58 @@ describe("when GitHub's hourly budget is spent", () => {
     queryMock.mockRejectedValue(new Error("network down"));
     const res = await GET(new Request("http://localhost/api/pr-comments?user=me"));
     expect(res.status).toBe(502);
+  });
+});
+
+describe("mentions on PRs the viewer neither wrote nor reviewed", () => {
+  it("surfaces a comment that tags the viewer, on the their-PRs side", async () => {
+    readTokenMock.mockResolvedValue("t");
+    readLoginMock.mockResolvedValue("mfozmen");
+    queryMock
+      .mockResolvedValueOnce({ data: { search: { nodes: [] } }, partial: false })
+      .mockResolvedValueOnce({ data: { search: { nodes: [] } }, partial: false })
+      .mockResolvedValueOnce({
+        data: {
+          search: {
+            nodes: [
+              {
+                id: "PR_7",
+                number: 7,
+                url: "https://gh/acme/c/pull/7",
+                repository: { nameWithOwner: "acme/c" },
+                comments: {
+                  nodes: [
+                    { id: "c1", bodyText: "@MFozmen can you check this?", createdAt: "2026-07-01T00:00:00Z", author: { login: "bob", __typename: "User" } },
+                    { id: "c2", bodyText: "unrelated chatter", createdAt: "2026-07-02T00:00:00Z", author: { login: "bob", __typename: "User" } },
+                    { id: "c3", bodyText: "cc @mfozmen-bot", createdAt: "2026-07-02T00:00:00Z", author: { login: "bob", __typename: "User" } },
+                  ],
+                },
+                reviews: { nodes: [] },
+                reviewThreads: { nodes: [] },
+              },
+            ],
+          },
+        },
+        partial: false,
+      });
+    const rows = await (await GET(req("http://x/api/pr-comments"))).json();
+    expect(rows.map((c: { id: string }) => c.id)).toEqual(["c1"]);
+    expect(rows[0].viewerStarted).toBe(true);
+  });
+});
+
+describe("when the mentions search fails", () => {
+  it("still serves the other legs, flagged incomplete", async () => {
+    readTokenMock.mockResolvedValue("t");
+    readLoginMock.mockResolvedValue("mfozmen");
+    queryMock
+      .mockResolvedValueOnce({ data: COMMENTS_RAW, partial: false })
+      .mockResolvedValueOnce({ data: { search: { nodes: [] } }, partial: false })
+      .mockRejectedValueOnce(new Error("network down"));
+    const res = await GET(req("http://x/api/pr-comments"));
+    expect(res.status).toBe(200);
+    expect((await res.json()).map((c: { id: string }) => c.id)).toEqual(["t1"]);
+    expect(res.headers.get("X-Incomplete")).toBe("1");
   });
 });
 

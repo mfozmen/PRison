@@ -383,6 +383,21 @@ describe("mentions on PRs the viewer neither wrote nor reviewed", () => {
   });
 });
 
+describe("when the mentions search fails", () => {
+  it("still serves the other legs, flagged incomplete", async () => {
+    readTokenMock.mockResolvedValue("t");
+    readLoginMock.mockResolvedValue("mfozmen");
+    queryMock
+      .mockResolvedValueOnce({ data: COMMENTS_RAW, partial: false })
+      .mockResolvedValueOnce({ data: { search: { nodes: [] } }, partial: false })
+      .mockRejectedValueOnce(new Error("network down"));
+    const res = await GET(req("http://x/api/pr-comments"));
+    expect(res.status).toBe(200);
+    expect((await res.json()).map((c: { id: string }) => c.id)).toEqual(["t1"]);
+    expect(res.headers.get("X-Incomplete")).toBe("1");
+  });
+});
+
 describe("what it cost", () => {
   const priced = (nodes: unknown[]) => ({
     data: {

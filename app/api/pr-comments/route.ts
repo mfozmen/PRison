@@ -1,7 +1,7 @@
 import { budgetHeaders, sumBudgets } from "@/lib/github/budget";
 import { upstreamErrorResponse } from "@/lib/github/errors";
 import { ghQuery } from "@/lib/github/client";
-import { PR_COMMENTS_QUERY, searchQuery, parsePrComments } from "@/lib/github/queries";
+import { PR_COMMENTS_QUERY, searchQuery, parsePrComments, parseMentions } from "@/lib/github/queries";
 import { resolveScope } from "@/lib/github/scope";
 import { readToken, readLogin } from "@/lib/session";
 
@@ -32,7 +32,9 @@ export async function GET(request: Request) {
   // PRs, where an unanswered one is theirs to answer. Not the inverse of STARTER
   // by coincidence — asked as its own flag so a later leg can set them freely.
   const REVIEWS = { own: true, reviewed: false } as const;
-  const [own, reviewed] = await Promise.allSettled([
+  // A third leg for PRs the viewer is only @-mentioned on: not theirs, not
+  // reviewed, so neither search above sees a comment that tags them.
+  const [own, reviewed, mentioned] = await Promise.allSettled([
     ghQuery(token, PR_COMMENTS_QUERY, {
       q: searchQuery("author", scoped.scope),
       withStarter: STARTER.own,
@@ -43,12 +45,18 @@ export async function GET(request: Request) {
       withStarter: STARTER.reviewed,
       withReviews: REVIEWS.reviewed,
     }),
+    ghQuery(token, PR_COMMENTS_QUERY, {
+      q: searchQuery("mentioned", scoped.scope),
+      withStarter: false,
+      withReviews: true,
+    }),
   ]);
+  const legs = [own, reviewed, mentioned];
   // Both down is an upstream outage, not partial data — and when the outage is
   // a spent hourly budget, saying so is the difference between a board that
   // explains itself and one that looks broken.
-  if (own.status === "rejected" && reviewed.status === "rejected") {
-    return upstreamErrorResponse(own.reason, reviewed.reason);
+  if (legs.every((l) => l.status === "rejected")) {
+    return upstreamErrorResponse(...legs.map((l) => (l as PromiseRejectedResult).reason));
   }
   const comments = [
     ...(own.status === "fulfilled"
@@ -57,6 +65,7 @@ export async function GET(request: Request) {
     ...(reviewed.status === "fulfilled"
       ? parsePrComments(reviewed.value.data, login, STARTER.reviewed)
       : []),
+    ...(mentioned.status === "fulfilled" ? parseMentions(mentioned.value.data, login) : []),
   ];
   // The reviewed search excludes the viewer's own PRs, so a thread can only come
   // back once — but the thread id is the natural key either way, and a
@@ -68,16 +77,13 @@ export async function GET(request: Request) {
   // is on screen with it. X-Partial is GitHub degrading the data it did
   // return (an org the token cannot fully see), which can be the steady state
   // for an account and must not freeze the list forever.
-  const incomplete = own.status === "rejected" || reviewed.status === "rejected";
-  const partial =
-    incomplete ||
-    (own.status === "fulfilled" && own.value.partial) ||
-    (reviewed.status === "fulfilled" && reviewed.value.partial);
+  const incomplete = legs.some((l) => l.status === "rejected");
+  const partial = incomplete || legs.some((l) => l.status === "fulfilled" && l.value.partial);
   // Both legs when both answered: this route is two searches, and charging the
   // refresh for one of them understates the heaviest query in the app.
   const dataOf = (r: PromiseSettledResult<{ data: unknown }>) =>
     r.status === "fulfilled" ? r.value.data : undefined;
-  const spent = sumBudgets(dataOf(own), dataOf(reviewed));
+  const spent = sumBudgets(...legs.map(dataOf));
   const headers: Record<string, string> = {};
   if (partial) headers["X-Partial"] = "1";
   if (incomplete) headers["X-Incomplete"] = "1";

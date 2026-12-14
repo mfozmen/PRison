@@ -1887,7 +1887,7 @@ export function Dashboard({ orgs, login }: DashboardProps) {
               id: "replies-on-their-prs",
               title: "Replies on their PRs",
               empty: "No replies waiting on you 🎉",
-              description: "You reviewed it, they answered. Your turn.",
+              description: "You reviewed it or were tagged in it. Your turn.",
               items: shownComments.filter((c) => c.viewerStarted),
               visible: visibleComments.filter((c) => c.viewerStarted),
             })}

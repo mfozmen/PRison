@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.40.0](https://github.com/mfozmen/PRison/compare/v1.39.3...v1.40.0) (2026-12-14)
+
+### Features
+
+* show comments that @-mention you on PRs you don't review ([#137](https://github.com/mfozmen/PRison/issues/137)) ([9a561da](https://github.com/mfozmen/PRison/commit/9a561da6d33f881452118e56e1e481b28a2fabd5))
+
 ## [1.39.3](https://github.com/mfozmen/prison/compare/v1.39.2...v1.39.3) (2026-12-10)
 
 ### Bug Fixes

@@ -562,7 +562,7 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
  */
 export function parseMentions(raw: any, viewerLogin: string): PrComment[] {
   // GitHub logins are [A-Za-z0-9-] only, so the login needs no escaping.
-  const tag = new RegExp(`@${viewerLogin}(?![\\w-])`, "i");
+  const tag = new RegExp(String.raw`@${viewerLogin}(?![\w-])`, "i");
   const mentions = (c: any) => tag.test(c?.bodyText ?? "");
   const nodes = searchNodes(raw).map((pr: any) => ({
     ...pr,

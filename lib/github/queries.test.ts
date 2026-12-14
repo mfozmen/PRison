@@ -2318,6 +2318,34 @@ describe("parseMentions", () => {
     expect(parseMentions(raw, "octocat")).toEqual([]);
   });
 
+  it("drops a tag the viewer already answered, keeps one after their reply", () => {
+    const comment = (id: string, login: string, bodyText: string, createdAt: string) => ({
+      id, bodyText, createdAt, author: { login, __typename: "User" },
+    });
+    const raw = {
+      search: {
+        nodes: [
+          {
+            id: "PR_1",
+            number: 1,
+            url: "https://gh/acme/a/pull/1",
+            repository: { nameWithOwner: "acme/a" },
+            reviews: { nodes: [{ id: "r1", bodyText: "@octocat thoughts?", submittedAt: "2026-07-01T00:00:00Z", state: "COMMENTED", author: { login: "bob", __typename: "User" } }] },
+            comments: {
+              nodes: [
+                comment("c1", "bob", "@octocat ping", "2026-07-01T00:00:00Z"),
+                comment("c2", "octocat", "looking", "2026-07-02T00:00:00Z"),
+                comment("c3", "bob", "@octocat one more", "2026-07-03T00:00:00Z"),
+              ],
+            },
+            reviewThreads: { nodes: [] },
+          },
+        ],
+      },
+    };
+    expect(parseMentions(raw, "octocat").map((c) => c.id)).toEqual(["c3"]);
+  });
+
   it("keeps a thread whose last comment tags the viewer, and drops one that does not", () => {
     const thread = (id: string, bodyText: string) => ({
       id,

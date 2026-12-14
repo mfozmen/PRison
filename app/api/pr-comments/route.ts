@@ -14,15 +14,16 @@ export async function GET(request: Request) {
   if (!login) return new Response("Unauthorized", { status: 401 });
   const scoped = resolveScope(request);
   if ("error" in scoped) return new Response(scoped.error, { status: 400 });
-  // Two searches, because "waiting on my reply" has two shapes. On the viewer's
+  // Three searches, because "waiting on my reply" has three shapes. On the viewer's
   // own PRs any unanswered thread is theirs; on a PR they reviewed, only the
   // threads they raised — and those never appeared here before, which is why a
-  // reply to your own review comment went unnoticed.
+  // reply to your own review comment went unnoticed. On a PR that only tags
+  // them, the comments that tag them (the third leg, below).
   //
   // allSettled, not all: before the reviewed leg existed this list depended on
   // one query, and a blip on the new one must not take the old one down with
   // it. It also makes the try/catch every sibling route needs unnecessary —
-  // neither leg can reject past this point.
+  // no leg can reject past this point.
   // Who opened a thread is what the query costs, and this is the heaviest query
   // in the app — so only the leg that filters on it asks for it. Held once for
   // both the fetch and the parse below: two booleans that disagreed would drop
@@ -52,7 +53,7 @@ export async function GET(request: Request) {
     }),
   ]);
   const legs = [own, reviewed, mentioned];
-  // Both down is an upstream outage, not partial data — and when the outage is
+  // All down is an upstream outage, not partial data — and when the outage is
   // a spent hourly budget, saying so is the difference between a board that
   // explains itself and one that looks broken.
   if (legs.every((l) => l.status === "rejected")) {
@@ -79,8 +80,8 @@ export async function GET(request: Request) {
   // for an account and must not freeze the list forever.
   const incomplete = legs.some((l) => l.status === "rejected");
   const partial = incomplete || legs.some((l) => l.status === "fulfilled" && l.value.partial);
-  // Both legs when both answered: this route is two searches, and charging the
-  // refresh for one of them understates the heaviest query in the app.
+  // Every leg that answered: this route is three searches, and charging the
+  // refresh for fewer understates the heaviest query in the app.
   const dataOf = (r: PromiseSettledResult<{ data: unknown }>) =>
     r.status === "fulfilled" ? r.value.data : undefined;
   const spent = sumBudgets(...legs.map(dataOf));

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.40.1](https://github.com/mfozmen/prison/compare/v1.40.0...v1.40.1) (2026-12-17)
+
+### Bug Fixes
+
+* keep the own-PR query under GitHub's timeout and send it once per refresh ([#138](https://github.com/mfozmen/prison/issues/138)) ([1a4b336](https://github.com/mfozmen/prison/commit/1a4b336299abfc9d08cc5464c0ec539ab798f50b))
+
 ## [1.40.0](https://github.com/mfozmen/PRison/compare/v1.39.3...v1.40.0) (2026-12-14)
 
 ### Features

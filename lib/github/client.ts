@@ -54,7 +54,34 @@ async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
 // back and drop the failed parts. Other errors (network, auth) still throw.
 // Returns `{ data, partial }` where `partial: true` means the response was
 // incomplete due to per-org errors.
-export async function ghQuery<T>(
+// Stuck and Ready to merge ask GitHub the same question on every refresh, and
+// it is the slowest one there is (mergeStateStatus is computed per PR, ~6s for
+// 35 PRs, and not cached). An identical query already in flight is joined
+// rather than sent again. Only while in flight: a later call, like Ready's
+// UNKNOWN re-ask, always reaches GitHub.
+const inFlight = new Map<string, Promise<{ data: unknown; partial: boolean }>>();
+
+export function ghQuery<T>(
+  token: string,
+  query: string,
+  vars?: Record<string, unknown>,
+): Promise<{ data: T; partial: boolean }> {
+  const key = JSON.stringify([token, query, vars ?? null]);
+  const running = inFlight.get(key) as Promise<{ data: T; partial: boolean }> | undefined;
+  // A joiner spent no points, so it reports none, or the refresh's price
+  // (summed across routes in the browser) would count this query twice.
+  if (running) return running.then((r) => ({ ...r, data: unpriced(r.data) }));
+  const p = runQuery<T>(token, query, vars).finally(() => inFlight.delete(key));
+  inFlight.set(key, p);
+  return p;
+}
+
+function unpriced<T>(data: T): T {
+  const rl = (data as { rateLimit?: object } | null)?.rateLimit;
+  return rl ? { ...data, rateLimit: { ...rl, cost: 0 } } : data;
+}
+
+async function runQuery<T>(
   token: string,
   query: string,
   vars?: Record<string, unknown>,

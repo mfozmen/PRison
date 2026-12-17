@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { searchQuery, parseStuckPrs, parseReviewRequests, parseOrgs, parseReadyPrs, parseRepoSearch, parsePrComments, parseMentions, parseClosedPrs, parseReviewedPrs, PR_COMMENTS_QUERY, REVIEWED_PRS_QUERY, STUCK_PRS_QUERY, READY_PRS_QUERY } from "./queries";
+import { searchQuery, parseStuckPrs, parseReviewRequests, parseOrgs, parseReadyPrs, parseRepoSearch, parsePrComments, parseMentions, parseClosedPrs, parseReviewedPrs, PR_COMMENTS_QUERY, REVIEWED_PRS_QUERY, OWN_PRS_BY_ID_QUERY } from "./queries";
 
 describe("searchQuery", () => {
   it("scopes author search to the org", () => {
@@ -2199,12 +2199,12 @@ describe("REVIEWED_PRS_QUERY", () => {
   });
 });
 
-describe("the check rollup both PR queries share", () => {
+describe("the check rollup the own-PR query reads", () => {
   it("asks for what tells a re-run from a second check of the same name", () => {
     // Without these two, groupStatus silently falls back to worst-wins and a
     // re-run to green goes red again — with every test still passing, because
     // the fixtures supply the fields the query would have stopped requesting.
-    for (const query of [STUCK_PRS_QUERY, READY_PRS_QUERY]) {
+    for (const query of [OWN_PRS_BY_ID_QUERY]) {
       expect(query).toContain("completedAt");
       expect(query).toContain("checkSuite { workflowRun { workflow { name } } }");
     }

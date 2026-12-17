@@ -82,23 +82,34 @@ const CHECK_ROLLUP = `statusCheckRollup { state contexts(first: 100) { nodes {
 // This is a connection per PR, so it costs query points the other fields don't.
 const REVIEW_THREADS = `reviewThreads(first: 20) { nodes { isResolved } }`;
 
-export const STUCK_PRS_QUERY = `
+// Stuck and Ready to merge both read the viewer's open PRs, in two steps.
+// mergeStateStatus is worked out per PR at request time and never cached, so
+// one query for all of them grew with the PR count: ~10s for 40, which is
+// GitHub's own timeout, past which it answers 502. A cheap search finds the
+// ids, then the heavy fields come in batches small enough to stay well clear.
+export const OWN_PR_IDS_QUERY = `
   query($q: String!) {
     search(query: $q, type: ISSUE, first: 50) {
-      nodes { ... on PullRequest {
-        id title url number isDraft mergeStateStatus reviewDecision
-        repository { nameWithOwner }
-        # One entry per reviewer, their most recent review of any kind — which
-        # is what the PR page's own reviewer list shows, and what reviewDecision
-        # ignores. See supersededDecision.
-        latestReviews(first: 20) { nodes { state author { login } } }
-        ${REVIEW_THREADS}
-        commits(last: 1) { nodes { commit {
-          pushedDate committedDate
-          ${CHECK_ROLLUP}
-        } } }
-      } }
+      nodes { ... on PullRequest { id } }
     }
+      ${RATE_LIMIT}
+  }`;
+
+export const OWN_PRS_BY_ID_QUERY = `
+  query($ids: [ID!]!) {
+    nodes(ids: $ids) { ... on PullRequest {
+      id title url number isDraft updatedAt mergeStateStatus reviewDecision
+      repository { nameWithOwner }
+      # One entry per reviewer, their most recent review of any kind — which
+      # is what the PR page's own reviewer list shows, and what reviewDecision
+      # ignores. See supersededDecision.
+      latestReviews(first: 20) { nodes { state author { login } } }
+      ${REVIEW_THREADS}
+      commits(last: 1) { nodes { commit {
+        pushedDate committedDate
+        ${CHECK_ROLLUP}
+      } } }
+    } }
       ${RATE_LIMIT}
   }`;
 
@@ -651,23 +662,6 @@ export function parseOrgs(raw: any): Org[] {
   }));
 }
 
-export const READY_PRS_QUERY = `
-  query($q: String!) {
-    search(query: $q, type: ISSUE, first: 50) {
-      nodes { ... on PullRequest {
-        id title url number isDraft updatedAt
-        mergeStateStatus reviewDecision
-        repository { nameWithOwner }
-        latestReviews(first: 20) { nodes { state author { login } } }
-        ${REVIEW_THREADS}
-        commits(last: 1) { nodes { commit {
-          pushedDate committedDate
-          ${CHECK_ROLLUP}
-        } } }
-      } }
-    }
-      ${RATE_LIMIT}
-  }`;
 
 export const CLOSED_PRS_QUERY = `
   query($q: String!) {

@@ -9,7 +9,7 @@ vi.mock("@/lib/session", () => ({
   readToken: readTokenMock,
   readLogin: vi.fn(),
 }));
-vi.mock("@/lib/github/client", () => ({ ghQuery: queryMock }));
+vi.mock("@/lib/github/own-prs", () => ({ fetchOwnOpenPrs: queryMock }));
 
 import { GET } from "./route";
 
@@ -70,7 +70,7 @@ describe("GET /api/ready-to-merge", () => {
     const body = await res.json();
     expect(body).toHaveLength(1);
     expect(body[0].readySince).toBe("2026-06-25T00:00:00Z");
-    expect(queryMock.mock.calls[0][2].q).toBe(
+    expect(queryMock.mock.calls[0][1]).toBe(
       "is:open is:pr author:@me org:acme",
     );
   });
@@ -80,7 +80,7 @@ describe("GET /api/ready-to-merge", () => {
     queryMock.mockResolvedValue({ data: READY_RAW, partial: false });
     const res = await GET(req("http://x/api/ready-to-merge"));
     expect(res.status).toBe(200);
-    expect(queryMock.mock.calls[0][2].q).toBe(
+    expect(queryMock.mock.calls[0][1]).toBe(
       "is:open is:pr author:@me",
     );
   });
@@ -98,7 +98,7 @@ describe("GET /api/ready-to-merge", () => {
     queryMock.mockResolvedValue({ data: READY_RAW, partial: false });
     const res = await GET(req("http://x/api/ready-to-merge?user=mfozmen"));
     expect(res.status).toBe(200);
-    expect(queryMock.mock.calls[0][2].q).toBe(
+    expect(queryMock.mock.calls[0][1]).toBe(
       "is:open is:pr author:@me user:mfozmen",
     );
   });
@@ -130,8 +130,8 @@ describe("GET /api/ready-to-merge", () => {
     queryMock.mockResolvedValue({ data: READY_RAW, partial: false });
     const res = await GET(req("http://x/api/ready-to-merge?org=acme&user=mfozmen"));
     expect(res.status).toBe(200);
-    expect(queryMock.mock.calls[0][2].q).toContain("user:mfozmen");
-    expect(queryMock.mock.calls[0][2].q).not.toContain("org:acme");
+    expect(queryMock.mock.calls[0][1]).toContain("user:mfozmen");
+    expect(queryMock.mock.calls[0][1]).not.toContain("org:acme");
   });
 });
 

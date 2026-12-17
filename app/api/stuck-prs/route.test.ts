@@ -9,7 +9,7 @@ vi.mock("@/lib/session", () => ({
   readToken: readTokenMock,
   readLogin: vi.fn(),
 }));
-vi.mock("@/lib/github/client", () => ({ ghQuery: queryMock }));
+vi.mock("@/lib/github/own-prs", () => ({ fetchOwnOpenPrs: queryMock }));
 
 import { GET } from "./route";
 
@@ -69,7 +69,7 @@ describe("GET /api/stuck-prs", () => {
     const body = await res.json();
     expect(body).toHaveLength(1);
     expect(body[0].failingChecks).toBe(1);
-    expect(queryMock.mock.calls[0][2].q).toBe("is:open is:pr author:@me org:acme");
+    expect(queryMock.mock.calls[0][1]).toBe("is:open is:pr author:@me org:acme");
   });
 
   it("spans everything (no org scope) when org is omitted", async () => {
@@ -77,7 +77,7 @@ describe("GET /api/stuck-prs", () => {
     queryMock.mockResolvedValue({ data: STUCK_RAW, partial: false });
     const res = await GET(req("http://x/api/stuck-prs"));
     expect(res.status).toBe(200);
-    expect(queryMock.mock.calls[0][2].q).toBe("is:open is:pr author:@me");
+    expect(queryMock.mock.calls[0][1]).toBe("is:open is:pr author:@me");
   });
 
   it("returns 502 when GitHub API throws", async () => {
@@ -93,7 +93,7 @@ describe("GET /api/stuck-prs", () => {
     queryMock.mockResolvedValue({ data: STUCK_RAW, partial: false });
     const res = await GET(req("http://x/api/stuck-prs?user=mfozmen"));
     expect(res.status).toBe(200);
-    expect(queryMock.mock.calls[0][2].q).toBe("is:open is:pr author:@me user:mfozmen");
+    expect(queryMock.mock.calls[0][1]).toBe("is:open is:pr author:@me user:mfozmen");
   });
 
   it("returns 400 when user contains invalid characters", async () => {
@@ -123,8 +123,8 @@ describe("GET /api/stuck-prs", () => {
     queryMock.mockResolvedValue({ data: STUCK_RAW, partial: false });
     const res = await GET(req("http://x/api/stuck-prs?org=acme&user=mfozmen"));
     expect(res.status).toBe(200);
-    expect(queryMock.mock.calls[0][2].q).toContain("user:mfozmen");
-    expect(queryMock.mock.calls[0][2].q).not.toContain("org:acme");
+    expect(queryMock.mock.calls[0][1]).toContain("user:mfozmen");
+    expect(queryMock.mock.calls[0][1]).not.toContain("org:acme");
   });
 });
 

@@ -1,7 +1,7 @@
 import { budgetHeaders, sumBudgets } from "@/lib/github/budget";
 import { upstreamErrorResponse } from "@/lib/github/errors";
-import { ghQuery } from "@/lib/github/client";
-import { READY_PRS_QUERY, searchQuery, searchNodes, parseReadyPrs } from "@/lib/github/queries";
+import { fetchOwnOpenPrs } from "@/lib/github/own-prs";
+import { searchQuery, searchNodes, parseReadyPrs } from "@/lib/github/queries";
 import { resolveScope } from "@/lib/github/scope";
 import { readToken } from "@/lib/session";
 
@@ -21,11 +21,11 @@ export async function GET(request: Request) {
   const scoped = resolveScope(request);
   if ("error" in scoped) return new Response(scoped.error, { status: 400 });
   try {
-    const vars = { q: searchQuery("ready", scoped.scope) };
-    const answers = [await ghQuery(token, READY_PRS_QUERY, vars)];
+    const q = searchQuery("ready", scoped.scope);
+    const answers = [await fetchOwnOpenPrs(token, q)];
     if (hasUnknown(answers[0].data)) {
       await new Promise((r) => setTimeout(r, UNKNOWN_RETRY_MS));
-      answers.push(await ghQuery(token, READY_PRS_QUERY, vars));
+      answers.push(await fetchOwnOpenPrs(token, q));
     }
     // The list and its X-Partial come from the last answer alone; every answer was paid for.
     const { data, partial } = answers.at(-1)!;

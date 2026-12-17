@@ -72,7 +72,7 @@ describe("ghQuery — the concurrency gate", () => {
 
     // Seven at once is exactly what a refresh sends: six fetches, one of which
     // issues two queries of its own.
-    const all = Promise.all(Array.from({ length: 7 }, () => ghQuery("t", "query")));
+    const all = Promise.all(Array.from({ length: 7 }, (_, i) => ghQuery("t", "query", { i })));
     await vi.waitFor(() => expect(started).toBe(3));
 
     // The other four are queued, not merely slow — nothing more starts until
@@ -96,7 +96,7 @@ describe("ghQuery — the concurrency gate", () => {
     let started = 0;
     graphqlMock.mockImplementation(() => gates[started++].promise);
 
-    const first = Array.from({ length: 4 }, () => ghQuery("t", "query"));
+    const first = Array.from({ length: 4 }, (_, i) => ghQuery("t", "query", { i }));
     await vi.waitFor(() => expect(started).toBe(3));
 
     // The fourth is queued; a fifth arrives at the moment a slot frees.
@@ -252,13 +252,13 @@ describe("ghQuery — the secondary rate limit", () => {
     // second — turning a limit that hit some of the board into one that hits
     // all of it.
     graphqlMock.mockRejectedValue(secondary());
-    const three = Array.from({ length: 3 }, () =>
-      expect(ghQuery("t", "query")).rejects.toThrow("secondary rate limit"),
+    const three = Array.from({ length: 3 }, (_, i) =>
+      expect(ghQuery("t", "query", { i })).rejects.toThrow("secondary rate limit"),
     );
     await vi.waitFor(() => expect(graphqlMock).toHaveBeenCalledTimes(3));
 
     // All three are now asleep, holding nothing.
-    const fourth = expect(ghQuery("t", "query")).rejects.toThrow("secondary rate limit");
+    const fourth = expect(ghQuery("t", "query", { i: 3 })).rejects.toThrow("secondary rate limit");
     await vi.waitFor(() => expect(graphqlMock).toHaveBeenCalledTimes(4));
 
     await settle(1_000);
@@ -432,5 +432,29 @@ describe("ghQuery — what it leaves behind on a failure", () => {
     expect(spy.mock.calls[0][0]).toContain(`retry-after=${"9".repeat(32)} `);
     expect(spy.mock.calls[0][0]).not.toContain("9".repeat(33));
     spy.mockRestore();
+  });
+});
+
+describe("ghQuery — joining an identical query in flight", () => {
+  it("sends it once, prices it once, and sends a later one again", async () => {
+    graphqlMock.mockResolvedValue({ x: 1, rateLimit: { cost: 4, remaining: 90, resetAt: "t" } });
+    const [a, b] = await Promise.all([ghQuery("t", "q", { q: "s" }), ghQuery("t", "q", { q: "s" })]);
+    expect(graphqlMock).toHaveBeenCalledTimes(1);
+    expect(a.data).toEqual({ x: 1, rateLimit: { cost: 4, remaining: 90, resetAt: "t" } });
+    expect(b.data).toEqual({ x: 1, rateLimit: { cost: 0, remaining: 90, resetAt: "t" } });
+    await ghQuery("t", "q", { q: "s" });
+    expect(graphqlMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("leaves a joiner's data alone when it carries no price", async () => {
+    graphqlMock.mockResolvedValue({ x: 1 });
+    const [, b] = await Promise.all([ghQuery("t", "q"), ghQuery("t", "q")]);
+    expect(b.data).toEqual({ x: 1 });
+  });
+
+  it("does not join a different token or variables", async () => {
+    graphqlMock.mockResolvedValue({ ok: true });
+    await Promise.all([ghQuery("t", "q", { q: "a" }), ghQuery("t", "q", { q: "b" }), ghQuery("u", "q", { q: "a" })]);
+    expect(graphqlMock).toHaveBeenCalledTimes(3);
   });
 });

@@ -446,6 +446,12 @@ describe("ghQuery — joining an identical query in flight", () => {
     expect(graphqlMock).toHaveBeenCalledTimes(2);
   });
 
+  it("leaves a joiner's data alone when it carries no price", async () => {
+    graphqlMock.mockResolvedValue({ x: 1 });
+    const [, b] = await Promise.all([ghQuery("t", "q"), ghQuery("t", "q")]);
+    expect(b.data).toEqual({ x: 1 });
+  });
+
   it("does not join a different token or variables", async () => {
     graphqlMock.mockResolvedValue({ ok: true });
     await Promise.all([ghQuery("t", "q", { q: "a" }), ghQuery("t", "q", { q: "b" }), ghQuery("u", "q", { q: "a" })]);

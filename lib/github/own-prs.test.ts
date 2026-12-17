@@ -41,6 +41,14 @@ describe("fetchOwnOpenPrs", () => {
     expect(data.search.nodes).toEqual([null]);
   });
 
+  it("reads a batch without a nodes list as empty", async () => {
+    queryMock
+      .mockResolvedValueOnce({ data: { search: { nodes: [{ id: "a" }] } }, partial: false })
+      .mockResolvedValueOnce({ data: null, partial: false });
+    const { data } = await fetchOwnOpenPrs("t", "q");
+    expect(data.search.nodes).toEqual([]);
+  });
+
   it("asks nothing more when there are no open PRs", async () => {
     queryMock.mockResolvedValueOnce({ data: { search: { nodes: [] }, rateLimit: price(1, 5) }, partial: false });
     const { data } = await fetchOwnOpenPrs("t", "q");

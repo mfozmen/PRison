@@ -46,19 +46,12 @@ async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-// Runs a query but tolerates partial failures. GitHub returns the data it
-// could resolve alongside an `errors` array when, for example, one
-// organization forbids the token (org PAT/app restrictions). @octokit throws on
-// any errors and discards the partial data, which would lose every other org's
-// results too — so on a GraphqlResponseError we keep whatever data did come
-// back and drop the failed parts. Other errors (network, auth) still throw.
-// Returns `{ data, partial }` where `partial: true` means the response was
-// incomplete due to per-org errors.
 // Stuck and Ready to merge ask GitHub the same question on every refresh, and
 // it is the slowest one there is (mergeStateStatus is computed per PR, ~6s for
 // 35 PRs, and not cached). An identical query already in flight is joined
 // rather than sent again. Only while in flight: a later call, like Ready's
-// UNKNOWN re-ask, always reaches GitHub.
+// UNKNOWN re-ask, always reaches GitHub. Joiners share the leader's data
+// object, which is safe because every parser only reads it.
 const inFlight = new Map<string, Promise<{ data: unknown; partial: boolean }>>();
 
 export function ghQuery<T>(
@@ -81,6 +74,14 @@ function unpriced<T>(data: T): T {
   return rl ? { ...data, rateLimit: { ...rl, cost: 0 } } : data;
 }
 
+// Runs a query but tolerates partial failures. GitHub returns the data it
+// could resolve alongside an `errors` array when, for example, one
+// organization forbids the token (org PAT/app restrictions). @octokit throws on
+// any errors and discards the partial data, which would lose every other org's
+// results too — so on a GraphqlResponseError we keep whatever data did come
+// back and drop the failed parts. Other errors (network, auth) still throw.
+// Returns `{ data, partial }` where `partial: true` means the response was
+// incomplete due to per-org errors.
 async function runQuery<T>(
   token: string,
   query: string,

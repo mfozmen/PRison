@@ -2204,10 +2204,8 @@ describe("the check rollup the own-PR query reads", () => {
     // Without these two, groupStatus silently falls back to worst-wins and a
     // re-run to green goes red again — with every test still passing, because
     // the fixtures supply the fields the query would have stopped requesting.
-    for (const query of [OWN_PRS_BY_ID_QUERY]) {
-      expect(query).toContain("completedAt");
-      expect(query).toContain("checkSuite { workflowRun { workflow { name } } }");
-    }
+    expect(OWN_PRS_BY_ID_QUERY).toContain("completedAt");
+    expect(OWN_PRS_BY_ID_QUERY).toContain("checkSuite { workflowRun { workflow { name } } }");
   });
 });
 

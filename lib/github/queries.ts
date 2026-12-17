@@ -662,7 +662,6 @@ export function parseOrgs(raw: any): Org[] {
   }));
 }
 
-
 export const CLOSED_PRS_QUERY = `
   query($q: String!) {
     search(query: $q, type: ISSUE, first: 50) {

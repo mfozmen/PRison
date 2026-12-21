@@ -1108,7 +1108,7 @@ export function Dashboard({ orgs, login }: DashboardProps) {
   // viewerStarted, which short-circuits the check before it gets here.
   //
   // And it would still be redundant if that first half ever turned out to have a
-  // hole: a comment from the own leg is on an author:@me PR, and the two lists
+  // hole: a comment from the own leg is on an author:@me PR, and the lists
   // below search author:@me too, so the review list has nothing of its own to
   // contribute either way.
   //

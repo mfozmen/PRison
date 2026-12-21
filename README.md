@@ -4,6 +4,8 @@
 [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=mfozmen_PRison&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=mfozmen_PRison)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=mfozmen_PRison&metric=coverage)](https://sonarcloud.io/summary/new_code?id=mfozmen_PRison)
 [![Docker Pulls](https://img.shields.io/docker/pulls/mfozmen/prison)](https://hub.docker.com/r/mfozmen/prison)
+[![npm](https://img.shields.io/npm/v/@mfozmen/prison)](https://www.npmjs.com/package/@mfozmen/prison)
+[![npm downloads](https://img.shields.io/npm/dm/@mfozmen/prison)](https://www.npmjs.com/package/@mfozmen/prison)
 
 A read-only GitHub dashboard for the pull requests waiting on you, and on the
 people you are waiting on — and for how long. It runs on your own machine, reads

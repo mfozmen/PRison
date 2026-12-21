@@ -26,7 +26,7 @@ const awaiting = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function serve(lists: { stuck?: unknown[]; ready?: unknown[]; awaiting?: unknown[] }) {
+function serve(lists: { stuck?: unknown[]; ready?: unknown[]; awaiting?: unknown[]; comments?: unknown[] }) {
   return vi.fn((url: string) =>
     Promise.resolve({
       ok: true,
@@ -34,6 +34,7 @@ function serve(lists: { stuck?: unknown[]; ready?: unknown[]; awaiting?: unknown
       json: () =>
         Promise.resolve(
           url.includes("awaiting-reviewers") ? (lists.awaiting ?? [])
+          : url.includes("pr-comments") ? (lists.comments ?? [])
           : url.includes("stuck") ? (lists.stuck ?? [])
           : url.includes("ready-to-merge") ? (lists.ready ?? [])
           : [],
@@ -63,6 +64,22 @@ describe("Waiting on others", () => {
     expect(within(reviewers).getByText("@alice")).toBeInTheDocument();
     expect(within(reviewers).getByText(/no review yet · 3d/)).toBeInTheDocument();
     expect(within(reviewers).getByText("approved")).toBeInTheDocument();
+  });
+
+  it("still shows a reviewer's comment on a PR it moved here from Stuck", async () => {
+    global.fetch = serve({
+      stuck: [stuck()],
+      awaiting: [awaiting()],
+      comments: [{
+        id: "c1", prId: "s1", url: "https://github.com/acme/api/pull/1#issuecomment-1",
+        repo: "acme/api", number: 1, author: "alice", isBot: false, path: "",
+        source: "conversation", preview: "could the tests gate migrate?",
+        commentedAt: ago(2), viewerReacted: false, viewerStarted: false,
+      }],
+    });
+    render(<Dashboard orgs={ORGS} login="me" />);
+    await waitFor(() => expect(within(column()).getByText("held by a review")).toBeInTheDocument());
+    expect(await within(byId("comments-awaiting-reply")).findByText("could the tests gate migrate?")).toBeInTheDocument();
   });
 
   it("leaves a PR with a red check in Stuck, where the author's move is", async () => {

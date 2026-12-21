@@ -1100,7 +1100,7 @@ export function Dashboard({ orgs, login }: DashboardProps) {
   // screen. Derived from the lists AFTER arbitration, which is why it lives
   // here and not in the route.
   //
-  // Two lists, not three: "Waiting on your review" cannot contribute. A comment
+  // "Waiting on your review" cannot contribute. A comment
   // reaching the check below came from one of /api/pr-comments' two legs, and
   // neither can land on a PR in that list — the own leg searches author:@me,
   // which review-requested:@me excludes because GitHub will not request a review
@@ -1116,9 +1116,13 @@ export function Dashboard({ orgs, login }: DashboardProps) {
   // to cover it. Both are gone: defence against an input the route cannot emit
   // is a claim nobody can check, and a test that manufactures the input to prove
   // the claim only checks itself.
+  //
+  // Waiting on others counts too: heldOnlyByReview moves a PR there out of
+  // Stuck, and its reviewer's comments must move with it, not vanish.
   const visiblePrIds = new Set([
     ...visibleStuck.map((pr) => pr.id),
     ...visibleReady.map((pr) => pr.id),
+    ...visibleAwaiting.map((pr) => pr.id),
   ]);
   const visibleComments = sortByAgeAsc(
     comments.filter(

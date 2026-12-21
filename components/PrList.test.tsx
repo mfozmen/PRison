@@ -429,7 +429,7 @@ describe("PrList groupKeys", () => {
 });
 
 describe("PrList group subheader count badge", () => {
-  it("group subheader count badge uses bg-border text-foreground (not bg-surface text-muted)", () => {
+  it("group subheader count badge is a solid pill (bg-foreground text-background), the repo name in its own case", () => {
     type Item = { repo: string; name: string };
     const items: Item[] = [
       { repo: "acme/alpha", name: "PR-1" },
@@ -456,10 +456,12 @@ describe("PrList group subheader count badge", () => {
       (s) => s.textContent?.trim() === "2",
     );
     expect(countSpan).toBeDefined();
-    expect(countSpan).toHaveClass("bg-border");
-    expect(countSpan).toHaveClass("text-foreground");
-    expect(countSpan).not.toHaveClass("bg-surface");
-    expect(countSpan).not.toHaveClass("text-muted");
+    expect(countSpan).toHaveClass("bg-foreground");
+    expect(countSpan).toHaveClass("text-background");
+    // Owner and name split, and no uppercase: a repo must not read as a section label.
+    expect(header.textContent).toContain("acme/alpha");
+    expect(header.querySelector(".uppercase")).toBeNull();
+    expect(Array.from(header.querySelectorAll("span")).find((s) => s.textContent === "acme/")).toHaveClass("text-muted");
   });
 });
 

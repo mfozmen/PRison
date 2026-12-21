@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.40.2](https://github.com/mfozmen/prison/compare/v1.40.1...v1.40.2) (2026-12-21)
+
+### Bug Fixes
+
+* keep comments on PRs that moved to Waiting on others ([#139](https://github.com/mfozmen/prison/issues/139)) ([2dce6b9](https://github.com/mfozmen/prison/commit/2dce6b943de563f4a197566719ee95d85901f2c3))
+
 ## [1.40.1](https://github.com/mfozmen/prison/compare/v1.40.0...v1.40.1) (2026-12-17)
 
 ### Bug Fixes

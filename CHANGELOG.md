@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.42.0](https://github.com/mfozmen/PRison/compare/v1.41.0...v1.42.0) (2026-12-21)
+
+### Features
+
+* make group headers readable as bands ([#141](https://github.com/mfozmen/PRison/issues/141)) ([b9ae897](https://github.com/mfozmen/PRison/commit/b9ae89778641cb8a153d90b834c745f51883c2db))
+
 ## [1.41.0](https://github.com/mfozmen/PRison/compare/v1.40.2...v1.41.0) (2026-12-21)
 
 ### Features

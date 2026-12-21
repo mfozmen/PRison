@@ -442,6 +442,7 @@ describe("PrList group subheader count badge", () => {
         emptyMessage="No PRs."
         renderRow={(item) => <div data-testid="row">{item.name}</div>}
         groupBy={(item) => item.repo}
+        groupHref={(repo) => `https://github.com/${repo}`}
       />,
     );
     // The group subheader contains the group name AND the count badge.
@@ -461,6 +462,31 @@ describe("PrList group subheader count badge", () => {
     // Owner and name split, and no uppercase: a repo must not read as a section label.
     expect(header.textContent).toContain("acme/alpha");
     expect(header.querySelector(".uppercase")).toBeNull();
+    expect(Array.from(header.querySelectorAll("span")).find((s) => s.textContent === "acme/")).toHaveClass("text-muted");
+  });
+});
+
+describe("PrList group name", () => {
+  const groupName = (key: string, href?: string) => {
+    render(
+      <PrList title="All PRs" items={[{ key }]} emptyMessage="No PRs." renderRow={() => <div />}
+        groupBy={(i) => i.key} groupHref={href ? () => href : undefined} />,
+    );
+    return screen.getByTestId("group-header");
+  };
+
+  it("keeps a check name with a slash whole", () => {
+    const header = groupName("ci/lint");
+    expect(header.textContent).toContain("ci/lint");
+    expect(Array.from(header.querySelectorAll("span")).some((s) => s.textContent === "ci/")).toBe(false);
+  });
+
+  it("keeps a check name without a slash whole", () => {
+    expect(groupName("e2e").textContent).toContain("e2e");
+  });
+
+  it("splits a repo into a muted owner and its name", () => {
+    const header = groupName("acme/api", "https://github.com/acme/api");
     expect(Array.from(header.querySelectorAll("span")).find((s) => s.textContent === "acme/")).toHaveClass("text-muted");
   });
 });

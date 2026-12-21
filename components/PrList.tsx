@@ -284,7 +284,9 @@ function PrGroup({
 }) {
   const [open, setOpen] = React.useState(true);
   const panelId = React.useId();
-  const slash = groupKey.lastIndexOf("/");
+  // Only a repo (the groups that link to GitHub) splits into owner/name; a
+  // check such as "ci/lint" stays whole.
+  const slash = href ? groupKey.lastIndexOf("/") : -1;
   return (
     <div>
       <div

@@ -94,7 +94,10 @@ export function PrList<T>({
   // A person who has left the list (their review landed) drops the filter
   // rather than leaving an empty card.
   const picked = person !== null && counts.some(([p]) => p === person) ? person : null;
-  const shown = picked && people ? items.filter((item) => people(item).includes(picked)) : items;
+  const shown = React.useMemo(
+    () => (picked && people ? items.filter((item) => people(item).includes(picked)) : items),
+    [items, people, picked],
+  );
 
   // Build ordered groups when groupBy or groupKeys is provided. groupKeys takes
   // precedence and supports one-to-many placement (an item may appear in

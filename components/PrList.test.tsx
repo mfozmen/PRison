@@ -765,6 +765,26 @@ describe("PrList people chips", () => {
     expect(screen.getAllByTestId("row")).toHaveLength(6);
   });
 
+  it("outlines a clear leader, and nobody on a tie", () => {
+    const { unmount } = renderList();
+    expect(screen.getByRole("button", { name: "@dave 3" }).className).toContain("border-warning");
+    expect(screen.getByRole("button", { name: "@alice 2" }).className).not.toContain("border-warning");
+    unmount();
+    renderList([{ name: "PR-1", who: ["dave"] }, { name: "PR-2", who: ["alice"] }]);
+    expect(screen.getByRole("button", { name: "@dave 1" }).className).not.toContain("border-warning");
+  });
+
+  it("filters inside groups too", () => {
+    render(
+      <PrList title="Waiting on others" items={items} emptyMessage="none" people={(i) => i.who}
+        groupBy={(i) => (i.name < "PR-4" ? "acme/api" : "acme/web")}
+        renderRow={(i) => <div data-testid="row">{i.name}</div>} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "@dave 3" }));
+    expect(screen.getAllByTestId("row").map((r) => r.textContent)).toEqual(["PR-1", "PR-2", "PR-4"]);
+    expect(screen.getAllByTestId("group-header")).toHaveLength(2);
+  });
+
   it("shows no chips when one person covers it all", () => {
     renderList([{ name: "PR-1", who: ["dave"] }, { name: "PR-2", who: ["dave"] }]);
     expect(screen.queryByRole("group", { name: /by person/i })).toBeNull();

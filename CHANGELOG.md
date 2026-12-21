@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.41.0](https://github.com/mfozmen/PRison/compare/v1.40.2...v1.41.0) (2026-12-21)
+
+### Features
+
+* show who holds the most PRs, with a chip per person ([#140](https://github.com/mfozmen/PRison/issues/140)) ([9f40a4c](https://github.com/mfozmen/PRison/commit/9f40a4ce7bcabc50aa24e893626cbfbc8a30628c))
+
 ## [1.40.2](https://github.com/mfozmen/prison/compare/v1.40.1...v1.40.2) (2026-12-21)
 
 ### Bug Fixes

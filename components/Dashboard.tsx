@@ -37,7 +37,7 @@ import { PrList } from "./PrList";
 import { NextMove, SIZE, type NextMoveItem } from "./NextMove";
 import { PrRow } from "./PrRow";
 import { AwaitingDetail } from "./AwaitingDetail";
-import { reminderText } from "@/lib/reminder";
+import { reminderText, waitingOn } from "@/lib/reminder";
 import {
   reviewMinutes, minutesLabel, sizeTone, stuckMinutes,
   REPLY_MINUTES, MERGE_MINUTES, TIME_BUDGETS, type TimeBudget,
@@ -1852,6 +1852,7 @@ export function Dashboard({ orgs, login }: DashboardProps) {
                 tone="accent"
                 caption={withLimit(caption(shownReviews.length, "PRs", shownReviews[0]?.requestedAt), limits.review)}
                 description="Teammates blocked until you review."
+                people={(req) => [req.author]}
                 footer={<SnoozedFold items={foldOf(visibleReviews, (r) => r.title)} onWake={wake} />}
                 highlighted={nextMove?.tone === "accent"}
                 groupBy={groupBy === "repo" ? (req) => req.repo : undefined}
@@ -2136,6 +2137,7 @@ export function Dashboard({ orgs, login }: DashboardProps) {
                 tone="accent"
                 caption={withLimit(caption(shownAwaiting.length, "PRs", shownAwaiting[0]?.waitingSince), limits.others)}
                 description="Your PRs that wait on someone else's review. The ball is in their court."
+                people={(pr) => waitingOn(pr).map((r) => r.name)}
                 groupBy={groupBy === "repo" ? (pr) => pr.repo : undefined}
                 groupHref={
                   groupBy === "repo"

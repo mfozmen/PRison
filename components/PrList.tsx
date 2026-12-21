@@ -22,6 +22,9 @@ export interface PrListProps<T> {
   id?: string;
   /** Under the rows, inside the fold: the snoozed items of this queue. */
   footer?: React.ReactNode;
+  /** Who each item waits on or comes from. Given, a row of name + count chips,
+   * most first, filters the rows to one person. */
+  people?: (item: T) => string[];
 }
 
 export type Tone = "success" | "warning" | "danger" | "accent";
@@ -64,6 +67,7 @@ export function PrList<T>({
   highlighted,
   id,
   footer,
+  people,
 }: PrListProps<T>) {
   // Open, and component state only — never localStorage.
   //
@@ -78,6 +82,22 @@ export function PrList<T>({
   // of these" is ever hidden — only the rows are.
   const [open, setOpen] = React.useState(true);
   const bodyId = React.useId();
+  const [person, setPerson] = React.useState<string | null>(null);
+  const [allPeople, setAllPeople] = React.useState(false);
+
+  const counts = React.useMemo(() => {
+    if (!people) return [];
+    const map = new Map<string, number>();
+    items.forEach((item) => new Set(people(item)).forEach((p) => map.set(p, (map.get(p) ?? 0) + 1)));
+    return [...map].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [items, people]);
+  // A person who has left the list (their review landed) drops the filter
+  // rather than leaving an empty card.
+  const picked = person !== null && counts.some(([p]) => p === person) ? person : null;
+  const shown = React.useMemo(
+    () => (picked && people ? items.filter((item) => people(item).includes(picked)) : items),
+    [items, people, picked],
+  );
 
   // Build ordered groups when groupBy or groupKeys is provided. groupKeys takes
   // precedence and supports one-to-many placement (an item may appear in
@@ -87,7 +107,7 @@ export function PrList<T>({
     React.useMemo(() => {
       if (groupKeys) {
         const map = new Map<string, Array<{ item: T; index: number }>>();
-        items.forEach((item, index) => {
+        shown.forEach((item, index) => {
           const keys = Array.from(new Set(groupKeys(item)));
           keys.forEach((key) => {
             if (!map.has(key)) {
@@ -107,7 +127,7 @@ export function PrList<T>({
       if (!groupBy) return [];
       const order: string[] = [];
       const map = new Map<string, Array<{ item: T; index: number }>>();
-      items.forEach((item, index) => {
+      shown.forEach((item, index) => {
         const key = groupBy(item);
         if (!map.has(key)) {
           order.push(key);
@@ -116,7 +136,7 @@ export function PrList<T>({
         map.get(key)!.push({ item, index });
       });
       return order.map((key) => ({ key, entries: map.get(key)! }));
-    }, [items, groupBy, groupKeys]);
+    }, [shown, groupBy, groupKeys]);
 
   return (
     // tabIndex makes the section a focus target, which is what turns a jump
@@ -151,6 +171,10 @@ export function PrList<T>({
       {description && <p className="text-sm leading-normal text-muted">{description}</p>}
       {open && (
         <div id={bodyId} className="flex flex-col">
+          {counts.length > 1 && (
+            <PeopleChips counts={counts} picked={picked} all={allPeople} onAll={() => setAllPeople(true)}
+              onPick={(p) => setPerson(picked === p ? null : p)} label={`Filter ${title} by person`} />
+          )}
           {items.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border px-4 py-6 text-center text-sm text-muted">
               {emptyMessage}
@@ -172,7 +196,7 @@ export function PrList<T>({
             </div>
           ) : (
             <ul className="flex flex-col divide-y divide-border border-t border-border">
-              {items.map((item, i) => (
+              {shown.map((item, i) => (
                 <li key={keyExtractor(item, i)}>{renderRow(item)}</li>
               ))}
             </ul>
@@ -181,6 +205,55 @@ export function PrList<T>({
         </div>
       )}
     </section>
+  );
+}
+
+// Shortcut: the first four only, the rest behind "+N", so a narrow column keeps one line.
+const CHIPS_SHOWN = 4;
+
+function PeopleChips({ counts, picked, all, onAll, onPick, label }: {
+  counts: Array<[string, number]>;
+  picked: string | null;
+  all: boolean;
+  onAll: () => void;
+  onPick: (person: string) => void;
+  label: string;
+}) {
+  const top = counts[0][1];
+  // The picked chip stays visible even when it sits past the fold.
+  const visible = all ? counts : counts.filter(([p], i) => i < CHIPS_SHOWN || p === picked);
+  const hidden = counts.length - visible.length;
+  return (
+    <div role="group" aria-label={label} className="mb-3 flex flex-wrap items-center gap-2">
+      {visible.map(([p, n]) => {
+        const on = picked === p;
+        return (
+          <button
+            key={p}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onPick(p)}
+            className={`min-h-8 cursor-pointer rounded-full border px-3 text-[13px] focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none ${
+              on
+                ? "border-foreground bg-foreground text-background"
+                : `bg-background text-foreground hover:border-muted ${n === top && counts[1][1] < top ? "border-warning" : "border-border"}`
+            }`}
+          >
+            @{p} <b className="font-bold">{n}</b>
+          </button>
+        );
+      })}
+      {hidden > 0 && (
+        <button
+          type="button"
+          onClick={onAll}
+          aria-label={`Show ${hidden} more`}
+          className="min-h-8 cursor-pointer rounded-full border border-border bg-background px-3 text-[13px] text-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+        >
+          +{hidden}
+        </button>
+      )}
+    </div>
   );
 }
 

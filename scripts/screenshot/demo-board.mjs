@@ -159,6 +159,7 @@ const awaiting = [
     reviewers: [
       { name: "dave", team: false, state: "approved", since: ago(4) },
       { name: "acme/backend", team: true, state: "requested", since: ago(6) },
+      { name: "alice", team: false, state: "requested", since: ago(6) },
     ],
   },
 ];

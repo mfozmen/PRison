@@ -17,7 +17,7 @@ anything back to GitHub.
 **[Controls](#controls)** ·
 **[Docs](#documentation)**
 
-![The PRison dashboard in dark mode. A Next move card on top points at a review a teammate is blocked on, 2d and slowing, with an I have choice of 5 min, 15 min, 1 hour or Any, a Review to unblock alice button and Skip. Under it, 12 things want you sits beside grouping and draft toggles, a search box and Refresh. The board is in two sections. Others' PRs comes first: Waiting on your review, with a size chip like ~15 min · 84 lines · 3 files on each row, beside Replies on their PRs. Your PRs follows, in stage order, each of its rows saying who approved it or No approvals yet: Stuck on checks, where a row can say 1 comment waits on your reply; Comments on your PRs, marking a comment whose PR is stuck; Waiting on others, where each PR lists its reviewers and where they stand, with a Copy reminder button; and Ready to merge last. Every row has a moon to snooze it. Below, Insights is split the same way under one This week / Last week picker: Your reviewing with its tiles and a bar per day, and Your merged PRs (PRs merged, median open to merge, median wait for a first review, merged with no review). At the foot, History holds the folded Recently reviewed and Recently merged / closed panels](docs/screenshot.png)
+![The PRison dashboard in dark mode. A Next move card on top points at a review a teammate is blocked on, 2d and slowing, with an I have choice of 5 min, 15 min, 1 hour or Any, a Review to unblock alice button and Skip. Under it, 12 things want you sits beside grouping and draft toggles, a search box and Refresh. The board is in two sections. Others' PRs comes first: Waiting on your review, with a chip per author and how many of their PRs you hold, and a size chip like ~15 min · 84 lines · 3 files on each row, beside Replies on their PRs. Your PRs follows, in stage order, each of its rows saying who approved it or No approvals yet: Stuck on checks, where a row can say 1 comment waits on your reply; Comments on your PRs, marking a comment whose PR is stuck; Waiting on others, with a chip per reviewer and how many of your PRs they hold, the one holding the most outlined, and where each PR lists its reviewers and where they stand, with a Copy reminder button; and Ready to merge last. Every row has a moon to snooze it. Below, Insights is split the same way under one This week / Last week picker: Your reviewing with its tiles and a bar per day, and Your merged PRs (PRs merged, median open to merge, median wait for a first review, merged with no review). At the foot, History holds the folded Recently reviewed and Recently merged / closed panels](docs/screenshot.png)
 
 ## What it shows
 
@@ -63,6 +63,11 @@ you've pushed since**, **approved** — and how long it has been.
 
 **Copy reminder** puts a short, polite nudge on your clipboard. PRison never
 posts it.
+
+Above the rows, one chip per reviewer says how many of your PRs they hold, most
+first, so you know who to talk to first. **Waiting on your review** has the same
+row per author, for the PRs you hold. Click a chip to show only that person's
+PRs; click it again for all.
 
 A stuck PR whose only blocker is a review moves here. These PRs are not counted
 in "N things want you", since the move isn't yours.

@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Approved reference for the people chips on "Waiting on your review" and
+     "Waiting on others" (demo data, Default dark). Frozen from the Design canvas
+     "PRison — who waits on whom", direction B, without the lead labels.
+     Static on purpose: no runtime, no script. Shows only the top of each card;
+     the rest of the card is docs/design/board.html.
+     Left card: nobody picked, the strict leader has a warning border.
+     Right card: @dave picked (foreground fill), more than four people so "+1". -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PRison · people chips (reference)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f172a}
+.chip{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid #334155;background:#0f172a;color:#f1f5f9;font:13px 'Fira Sans',sans-serif}
+.chip b{font-weight:700}
+.top{border-color:#fbbf24}
+.on{border-color:#f1f5f9;background:#f1f5f9;color:#0f172a}
+.more{color:#94a3b8}
+</style>
+</head>
+<body>
+<div style="padding: 32px; display: grid; grid-template-columns: repeat(2, 420px); gap: 16px; align-items: start; color: #f1f5f9; font-family: 'Fira Sans', sans-serif;">
+
+<section style="border-radius: 20px; border: 1px solid #334155; background: #1e293b; padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600;"><span style="width: 8px; height: 8px; border-radius: 99px; background: #60a5fa;"></span>Waiting on your review</div>
+<div style="font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.04em;">7</div>
+<p style="margin: 0; font-size: 14px; color: #94a3b8;">Teammates blocked until you review.</p>
+<div role="group" aria-label="Filter Waiting on your review by person" style="display: flex; flex-wrap: wrap; gap: 8px;">
+<button class="chip top" aria-pressed="false">@bob <b>4</b></button>
+<button class="chip" aria-pressed="false">@alice <b>2</b></button>
+<button class="chip" aria-pressed="false">@carol <b>1</b></button>
+</div>
+</section>
+
+<section style="border-radius: 20px; border: 1px solid #334155; background: #1e293b; padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600;"><span style="width: 8px; height: 8px; border-radius: 99px; background: #60a5fa;"></span>Waiting on others</div>
+<div style="font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.04em;">10</div>
+<p style="margin: 0; font-size: 14px; color: #94a3b8;">Your PRs that wait on someone else's review. The ball is in their court.</p>
+<div role="group" aria-label="Filter Waiting on others by person" style="display: flex; flex-wrap: wrap; gap: 8px;">
+<button class="chip on" aria-pressed="true">@dave <b>5</b></button>
+<button class="chip" aria-pressed="false">@alice <b>2</b></button>
+<button class="chip" aria-pressed="false">@acme/backend <b>1</b></button>
+<button class="chip" aria-pressed="false">@carol <b>1</b></button>
+<button class="chip more" aria-label="Show 1 more">+1</button>
+</div>
+</section>
+
+</div>
+</body>
+</html>

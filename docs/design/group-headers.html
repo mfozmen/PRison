@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- Approved reference for group headers when the board is grouped By repo or
+     By check (demo data, Default dark). Frozen from the Design canvas
+     "PRison — who waits on whom", page Group headers, direction 2 "Band".
+     Static on purpose: no runtime, no script.
+     One deliberate change from the drawing: rows under a band are indented
+     16 px, not 32, so the narrow four-column cards keep their title width.
+     Known, accepted: this drawing has no big count, description or person chips,
+     so in the app the first band sits lower (the card's own spacing above it). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PRison · group headers (reference)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f172a}
+.band{margin-top:12px;display:flex;align-items:center;gap:10px;min-height:40px;border-radius:10px;background:#0f172a;padding:0 12px}
+.toggle{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:40px;background:none;border:0;padding:0;color:#f1f5f9;cursor:pointer}
+.name{font:13px 'Fira Code',monospace}
+.owner{color:#94a3b8}
+.name b{font-weight:600}
+.pill{margin-left:auto;min-width:22px;text-align:center;font:700 12px 'Fira Sans',sans-serif;border-radius:999px;background:#f1f5f9;color:#0f172a;padding:2px 7px;box-sizing:border-box}
+.link{color:#94a3b8;display:flex}
+ul{list-style:none;margin:0;padding:0 0 0 16px}
+li{padding:12px 0;border-top:1px solid #334155}
+li:first-child{border-top:0}
+.t{font-size:14px;font-weight:500;line-height:1.35}
+.m{font:12px 'Fira Code',monospace;color:#94a3b8;margin-top:3px}
+</style>
+</head>
+<body>
+<div style="padding: 32px; display: grid; grid-template-columns: repeat(2, 300px); gap: 16px; align-items: start; color: #f1f5f9; font-family: 'Fira Sans', sans-serif;">
+
+<section style="border-radius: 20px; border: 1px solid #334155; background: #1e293b; padding: 24px;">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #94a3b8;">STUCK ON CHECKS · BY REPO</div>
+<div class="band"><button class="toggle" aria-expanded="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" style="transform: rotate(90deg)"><path d="M4 2.5 8 6l-4 3.5" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="name"><span class="owner">initech/</span><b>worker</b></span><span class="pill">1</span></button><a class="link" href="#" aria-label="Open initech/worker on GitHub"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.5 3H2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V8.5M7 1h4m0 0v4m0-4L5 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></a></div>
+<ul><li><div class="t">Fix the timezone drift in scheduled reports</div><div class="m">initech/worker #13 · 4d</div></li></ul>
+<div class="band"><button class="toggle" aria-expanded="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" style="transform: rotate(90deg)"><path d="M4 2.5 8 6l-4 3.5" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="name"><span class="owner">acme/</span><b>api</b></span><span class="pill">2</span></button><a class="link" href="#" aria-label="Open acme/api on GitHub"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3.5 3H2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V8.5M7 1h4m0 0v4m0-4L5 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></a></div>
+<ul><li><div class="t">Retry the payment webhook instead of dropping it</div><div class="m">acme/api #482 · 1d</div></li><li><div class="t">Split the importer into a queue worker</div><div class="m">acme/api #486 · 2h</div></li></ul>
+</section>
+
+<section style="border-radius: 20px; border: 1px solid #334155; background: #1e293b; padding: 24px;">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #94a3b8;">STUCK ON CHECKS · BY CHECK</div>
+<div class="band"><button class="toggle" aria-expanded="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" style="transform: rotate(90deg)"><path d="M4 2.5 8 6l-4 3.5" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="name"><b>lint</b></span><span class="pill">2</span></button></div>
+<ul><li><div class="t">Fix the timezone drift in scheduled reports</div><div class="m">initech/worker #13 · 4d</div></li><li><div class="t">Split the importer into a queue worker</div><div class="m">acme/api #486 · 2h</div></li></ul>
+<div class="band"><button class="toggle" aria-expanded="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" style="transform: rotate(90deg)"><path d="M4 2.5 8 6l-4 3.5" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span class="name"><b>e2e</b></span><span class="pill">1</span></button></div>
+<ul><li><div class="t">Cache the org lookup for a request</div><div class="m">globex/backend #97 · 5h</div></li></ul>
+</section>
+
+</div>
+</body>
+</html>

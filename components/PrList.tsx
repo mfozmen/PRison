@@ -284,10 +284,13 @@ function PrGroup({
 }) {
   const [open, setOpen] = React.useState(true);
   const panelId = React.useId();
+  // Only a repo (the groups that link to GitHub) splits into owner/name; a
+  // check such as "ci/lint" stays whole.
+  const slash = href ? groupKey.lastIndexOf("/") : -1;
   return (
     <div>
       <div
-        className="mt-4 mb-1 flex items-center gap-2"
+        className="mt-3 flex min-h-10 items-center gap-2.5 rounded-[10px] bg-background px-3"
         data-testid="group-header"
       >
         {/* The name and the count sit inside the toggle so the target
@@ -299,7 +302,7 @@ function PrGroup({
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((v) => !v)}
-          className="flex min-h-[32px] cursor-pointer items-center gap-2 rounded-md text-left transition-colors hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md text-left text-foreground transition-colors hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <svg
             aria-hidden="true"
@@ -312,10 +315,13 @@ function PrGroup({
           >
             <path d="M4 2.5 8 6l-4 3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span className="text-muted text-xs font-medium uppercase tracking-wide">
-            {groupKey}
+          {/* In its own case and monospace, so a repo never reads as a section label;
+              the owner steps back and the name carries it. */}
+          <span className="min-w-0 truncate font-mono text-[13px] leading-[normal]">
+            {slash > 0 && <span className="text-muted">{groupKey.slice(0, slash + 1)}</span>}
+            <span className="font-semibold">{groupKey.slice(slash + 1)}</span>
           </span>
-          <span className="rounded-full bg-border px-2 py-0.5 font-mono text-xs tabular-nums text-foreground ring-1 ring-inset ring-border">
+          <span className="ml-auto min-w-[22px] shrink-0 rounded-full bg-foreground px-[7px] py-0.5 text-center text-xs leading-[normal] font-bold tabular-nums text-background">
             {count}
           </span>
         </button>
@@ -352,7 +358,7 @@ function PrGroup({
           would keep them reachable by find-in-page and by every count
           that walks the DOM. */}
       {open && (
-        <ul id={panelId} className="flex flex-col divide-y divide-border border-t border-border">
+        <ul id={panelId} className="flex flex-col divide-y divide-border pl-4">
           {children}
         </ul>
       )}

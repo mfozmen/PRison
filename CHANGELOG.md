@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.42.2](https://github.com/mfozmen/prison/compare/v1.42.1...v1.42.2) (2026-12-28)
+
+### Bug Fixes
+
+* count a review you wrote as your reply to a comment ([#143](https://github.com/mfozmen/prison/issues/143)) ([ec5c44d](https://github.com/mfozmen/prison/commit/ec5c44d53d66d903c7f6f75de8f997ed9dab2ccc))
+
 ## [1.42.1](https://github.com/mfozmen/prison/compare/v1.42.0...v1.42.1) (2026-12-28)
 
 ### Bug Fixes

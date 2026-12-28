@@ -16,6 +16,7 @@ Design tokens live in [`docs/DESIGN.md`](docs/DESIGN.md); UI audit notes in
 ```sh
 npm test           # all tests
 npm run test:cov   # tests + coverage (lcov in coverage/)
+npm run test:mutation:changed  # Stryker on the lines this branch changed
 npm run typecheck  # tsc --noEmit
 npm run lint       # ESLint
 ```
@@ -45,6 +46,9 @@ the lockfile is not the public registry.
 - **One change per PR.** Keep diffs focused.
 - **English only** — code, comments, commit messages, PR descriptions.
 - **TDD:** add or update tests with the change; keep the suite green.
+- **Mutation testing:** `npm run test:mutation:changed` must report a 100% score.
+  Coverage says a line ran; a surviving mutant says no test would notice it
+  breaking. `npm run test:mutation` runs the whole repo (slow).
 
 ## How a PR merges
 

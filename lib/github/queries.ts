@@ -568,7 +568,8 @@ function reviewBodiesOf(pr: any, viewerLogin: string): PrComment[] {
 /**
  * Comments on someone else's PR that @-mention the viewer and are still waiting
  * on them. Same turn rules as parsePrComments; the raw nodes are narrowed to the
- * mentioning comments first (the viewer's own stay, they set "last spoke").
+ * mentioning comments first (the viewer's own comments and reviews stay, they
+ * set "last spoke").
  * Rows carry viewerStarted, so they stand on their own like the reviewed leg's.
  */
 export function parseMentions(raw: any, viewerLogin: string): PrComment[] {
@@ -577,7 +578,9 @@ export function parseMentions(raw: any, viewerLogin: string): PrComment[] {
   const mentions = (c: any) => tag.test(c?.bodyText ?? "");
   const nodes = searchNodes(raw).map((pr: any) => ({
     ...pr,
-    reviews: pr?.reviews && { nodes: (pr.reviews.nodes ?? []).filter(mentions) },
+    reviews: pr?.reviews && {
+      nodes: pr.reviews.nodes?.filter((r: any) => mentions(r) || r?.author?.login === viewerLogin),
+    },
     comments: pr?.comments && {
       nodes: (pr.comments.nodes ?? []).filter((c: any) => mentions(c) || c?.author?.login === viewerLogin),
     },
@@ -589,10 +592,17 @@ export function parseMentions(raw: any, viewerLogin: string): PrComment[] {
   return parsePrComments({ search: { nodes } }, viewerLogin).map((c) => ({ ...c, viewerStarted: true }));
 }
 
+// A review the viewer wrote in the box is a reply too. One with no body is an
+// inline thread reply filed as a review, which answers that thread only; a
+// pending review has no submittedAt and is not said yet.
 function viewerSpokeAtOf(pr: any, viewerLogin: string): string {
-  return (pr.comments?.nodes ?? [])
-    .filter((c: any) => c?.author?.login === viewerLogin)
-    .reduce((latest: string, c: any) => (c.createdAt > latest ? c.createdAt : latest), "");
+  const mine = (n: any) => n?.author?.login === viewerLogin;
+  const wrote = (r: any) => mine(r) && (r.bodyText ?? "").trim() !== "";
+  // ISO timestamps sort as strings; "" when the viewer has not spoken.
+  return [
+    ...(pr.comments?.nodes?.filter(mine).map((c: any) => c.createdAt) ?? []),
+    ...(pr.reviews?.nodes?.filter(wrote).map((r: any) => r.submittedAt) ?? []),
+  ].filter(Boolean).sort((a, b) => a.localeCompare(b)).at(-1) ?? "";
 }
 
 /**

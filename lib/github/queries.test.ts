@@ -1918,6 +1918,12 @@ describe("parsePrComments", () => {
       expect(c.commentedAt).toBe("2026-07-02T00:00:00Z");
     });
 
+    it("still surfaces a review body when the conversation came back without nodes", () => {
+      const r = withReviews([review()]);
+      Object.assign(r.search.nodes[0], { comments: {} });
+      expect(parsePrComments(r, "mfozmen").map((c) => c.id)).toEqual(["rv1"]);
+    });
+
     it("fills in what a sparse PR node leaves out", () => {
       // The conversation connection can come back absent while reviews do not,
       // and a review carries no reactionGroups until someone reacts.
@@ -2337,6 +2343,81 @@ describe("parseMentions", () => {
               ],
             },
             reviewThreads: { nodes: [] },
+          },
+        ],
+      },
+    };
+    expect(parseMentions(raw, "octocat").map((c) => c.id)).toEqual(["c3"]);
+  });
+
+  it("counts a review the viewer submitted as their reply", () => {
+    // Answering a tag in the review box is as much a reply as a comment is; a
+    // pending draft or a body-less one (an inline reply) is not.
+    const raw = {
+      search: {
+        nodes: [
+          {
+            id: "PR_1",
+            number: 1,
+            url: "https://gh/acme/a/pull/1",
+            repository: { nameWithOwner: "acme/a" },
+            reviews: {
+              nodes: [
+                { id: "r1", bodyText: "re-checked, all good", submittedAt: "2026-07-02T00:00:00Z", state: "COMMENTED", author: { login: "octocat", __typename: "User" } },
+                { id: "r2", bodyText: "draft", submittedAt: null, state: "PENDING", author: { login: "octocat", __typename: "User" } },
+                { id: "r3", bodyText: "  ", submittedAt: "2026-07-04T00:00:00Z", state: "COMMENTED", author: { login: "octocat", __typename: "User" } },
+                { id: "r4", submittedAt: "2026-07-05T00:00:00Z", state: "COMMENTED", author: { login: "octocat", __typename: "User" } },
+              ],
+            },
+            comments: {
+              nodes: [
+                { id: "c1", bodyText: "@octocat fixed", createdAt: "2026-07-01T00:00:00Z", author: { login: "bob", __typename: "User" } },
+                { id: "c2", bodyText: "@octocat one more", createdAt: "2026-07-03T00:00:00Z", author: { login: "bob", __typename: "User" } },
+              ],
+            },
+            reviewThreads: { nodes: [] },
+          },
+        ],
+      },
+    };
+    expect(parseMentions(raw, "octocat").map((c) => c.id)).toEqual(["c2"]);
+  });
+
+  it("ignores someone else's review that does not tag the viewer", () => {
+    const raw = {
+      search: {
+        nodes: [
+          {
+            id: "PR_1",
+            number: 1,
+            url: "https://gh/acme/a/pull/1",
+            repository: { nameWithOwner: "acme/a" },
+            reviews: { nodes: [{ id: "r1", bodyText: "LGTM", submittedAt: "2026-07-01T00:00:00Z", state: "COMMENTED", author: { login: "bob", __typename: "User" } }] },
+            comments: { nodes: [] },
+            reviewThreads: { nodes: [] },
+          },
+        ],
+      },
+    };
+    expect(parseMentions(raw, "octocat")).toEqual([]);
+  });
+
+  it("reads the viewer's last word from comments alone when reviews were not fetched", () => {
+    const raw = {
+      search: {
+        nodes: [
+          {
+            id: "PR_1",
+            number: 1,
+            url: "https://gh/acme/a/pull/1",
+            repository: { nameWithOwner: "acme/a" },
+            comments: {
+              nodes: [
+                { id: "c1", bodyText: "@octocat ping", createdAt: "2026-07-01T00:00:00Z", author: { login: "bob", __typename: "User" } },
+                { id: "c2", bodyText: "on it", createdAt: "2026-07-02T00:00:00Z", author: { login: "octocat", __typename: "User" } },
+                { id: "c3", bodyText: "@octocat again", createdAt: "2026-07-03T00:00:00Z", author: { login: "bob", __typename: "User" } },
+              ],
+            },
           },
         ],
       },

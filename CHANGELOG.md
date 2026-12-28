@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.42.1](https://github.com/mfozmen/prison/compare/v1.42.0...v1.42.1) (2026-12-28)
+
+### Bug Fixes
+
+* show @-mentions on PRs you review or were asked to review ([#142](https://github.com/mfozmen/prison/issues/142)) ([3271175](https://github.com/mfozmen/prison/commit/3271175216717895b80b3433b378b37720cd3d08))
+
 ## [1.42.0](https://github.com/mfozmen/PRison/compare/v1.41.0...v1.42.0) (2026-12-21)
 
 ### Features

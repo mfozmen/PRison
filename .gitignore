@@ -58,3 +58,7 @@ next-env.d.ts
 __pycache__/
 *.pyc
 npm-package/
+
+# mutation testing
+/reports/
+.stryker-tmp/

@@ -346,7 +346,7 @@ describe("when GitHub's hourly budget is spent", () => {
   });
 });
 
-describe("mentions on PRs the viewer neither wrote nor reviewed", () => {
+describe("mentions on someone else's PR", () => {
   it("surfaces a comment that tags the viewer, on the their-PRs side", async () => {
     readTokenMock.mockResolvedValue("t");
     readLoginMock.mockResolvedValue("mfozmen");
@@ -380,6 +380,44 @@ describe("mentions on PRs the viewer neither wrote nor reviewed", () => {
     const rows = await (await GET(req("http://x/api/pr-comments"))).json();
     expect(rows.map((c: { id: string }) => c.id)).toEqual(["c1"]);
     expect(rows[0].viewerStarted).toBe(true);
+  });
+  it("returns a thread once when the reviewed and mentions searches both surface it", async () => {
+    // Since the mentions search stopped excluding reviewed PRs, a thread the
+    // viewer opened whose reply tags them comes back from both legs.
+    const thread = {
+      id: "t9",
+      isResolved: false,
+      path: "src/app.ts",
+      starter: { nodes: [{ author: { login: "mfozmen" } }] },
+      comments: {
+        nodes: [
+          {
+            author: { login: "alice", __typename: "User" },
+            bodyText: "@mfozmen fixed, take another look",
+            createdAt: "2026-07-01T00:00:00Z",
+            url: "https://gh/acme/b/pull/9#discussion_r9",
+          },
+        ],
+      },
+    };
+    const pr = {
+      id: "PR_9",
+      number: 9,
+      url: "https://gh/acme/b/pull/9",
+      repository: { nameWithOwner: "acme/b" },
+      reviewThreads: { nodes: [thread] },
+    };
+    readTokenMock.mockResolvedValue("t");
+    readLoginMock.mockResolvedValue("mfozmen");
+    queryMock
+      .mockResolvedValueOnce({ data: { search: { nodes: [] } }, partial: false })
+      .mockResolvedValueOnce({ data: { search: { nodes: [pr] } }, partial: false })
+      .mockResolvedValueOnce({
+        data: { search: { nodes: [{ ...pr, comments: { nodes: [] }, reviews: { nodes: [] } }] } },
+        partial: false,
+      });
+    const rows = await (await GET(req("http://x/api/pr-comments"))).json();
+    expect(rows.map((c: { id: string }) => c.id)).toEqual(["t9"]);
   });
 });
 

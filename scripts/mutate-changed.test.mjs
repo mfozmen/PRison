@@ -10,7 +10,7 @@ describe("changedRanges", () => {
       "lib/a.ts:10-10",
     ]);
   });
-  it("skips pure deletions, tests, fixtures, types and non-TS files", () => {
+  it("skips pure deletions, tests, fixtures, types, layout/page and non-TS files", () => {
     const out = changedRanges(
       [
         diff("lib/a.tsx", "@@ -5,2 +4,0 @@"),
@@ -18,6 +18,8 @@ describe("changedRanges", () => {
         diff("lib/fixtures.ts", "@@ -1 +1 @@"),
         diff("lib/types.ts", "@@ -1 +1 @@"),
         diff("app/x.css", "@@ -1 +1 @@"),
+        diff("app/layout.tsx", "@@ -1 +1 @@"),
+        diff("app/page.tsx", "@@ -1 +1 @@"),
         diff("app/b.tsx", "@@ -1 +2,2 @@"),
       ].join("\n"),
     );

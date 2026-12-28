@@ -3,7 +3,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-const SKIP = /\.test\.tsx?$|fixtures\.ts$|^lib\/types\.ts$/;
+// Mirrors stryker.config.mjs, whose mutate list --mutate overrides.
+const SKIP = /\.test\.tsx?$|fixtures\.ts$|^lib\/types\.ts$|^app\/(layout|page)\.tsx$/;
 
 /** `git diff -U0` output → Stryker `file:start-end` ranges of added lines. */
 export function changedRanges(diff) {

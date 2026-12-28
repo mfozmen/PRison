@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   // Three searches, because "waiting on my reply" has three shapes. On the viewer's
   // own PRs any unanswered thread is theirs; on a PR they reviewed, only the
   // threads they raised — and those never appeared here before, which is why a
-  // reply to your own review comment went unnoticed. On a PR that only tags
+  // reply to your own review comment went unnoticed. On any PR that tags
   // them, the comments that tag them (the third leg, below).
   //
   // allSettled, not all: before the reviewed leg existed this list depended on
@@ -33,8 +33,8 @@ export async function GET(request: Request) {
   // PRs, where an unanswered one is theirs to answer. Not the inverse of STARTER
   // by coincidence — asked as its own flag so a later leg can set them freely.
   const REVIEWS = { own: true, reviewed: false } as const;
-  // A third leg for PRs the viewer is only @-mentioned on: not theirs, not
-  // reviewed, so neither search above sees a comment that tags them.
+  // A third leg for comments that tag the viewer on anyone else's PR, reviewed
+  // ones included: the reviewed leg only reads threads the viewer opened.
   const [own, reviewed, mentioned] = await Promise.allSettled([
     ghQuery(token, PR_COMMENTS_QUERY, {
       q: searchQuery("author", scoped.scope),

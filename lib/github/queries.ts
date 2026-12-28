@@ -28,9 +28,9 @@ const WHO: Record<SearchKind, string> = {
   closed: OWN_PRS,
   review: "review-requested:@me",
   reviewed: "reviewed-by:@me -author:@me",
-  // PRs that tag the viewer but sit in neither leg above, so a mention from a
-  // non-reviewer is not lost. Requested reviewers are the review list's job.
-  mentioned: "mentions:@me -author:@me -reviewed-by:@me -review-requested:@me",
+  // Every PR that tags the viewer, reviewed or requested included: those legs
+  // carry PR rows and the viewer's own threads, never a comment that tags them.
+  mentioned: "mentions:@me -author:@me",
 };
 
 export function searchQuery(kind: SearchKind, scope?: string): string {

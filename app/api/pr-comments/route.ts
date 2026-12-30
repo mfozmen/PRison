@@ -29,10 +29,10 @@ export async function GET(request: Request) {
   // both the fetch and the parse below: two booleans that disagreed would drop
   // every thread and report an empty list rather than an error.
   const STARTER = { own: false, reviewed: true } as const;
-  // Review bodies are the mirror image: they only make sense on the viewer's own
-  // PRs, where an unanswered one is theirs to answer. Not the inverse of STARTER
-  // by coincidence — asked as its own flag so a later leg can set them freely.
-  const REVIEWS = { own: true, reviewed: false } as const;
+  // Reviews and conversation comments on both legs: on a reviewed PR the author
+  // often answers the viewer's review with a top-level comment, and the
+  // viewer's own reviews and comments say when they last spoke.
+  const REVIEWS = { own: true, reviewed: true } as const;
   // A third leg for comments that tag the viewer on anyone else's PR, reviewed
   // ones included: the reviewed leg only reads threads the viewer opened.
   const [own, reviewed, mentioned] = await Promise.allSettled([

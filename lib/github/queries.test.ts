@@ -2195,6 +2195,84 @@ describe("parsePrComments — threads on a PR the viewer reviewed", () => {
   });
 });
 
+describe("parsePrComments — conversation on a PR the viewer reviewed", () => {
+  const said = (id: string, login: string, createdAt: string, bodyText = "Addressed in 7d177a8") => ({
+    id,
+    url: `https://gh/acme/u/pull/210#${id}`,
+    bodyText,
+    createdAt,
+    author: { login, __typename: "User" },
+  });
+  const myReview = { id: "rv", bodyText: "a few points", submittedAt: "2026-12-29T00:00:00Z", author: { login: "octocat", __typename: "User" } };
+  const raw = (comments: unknown[], reviews: unknown[] = [myReview]) => ({
+    search: {
+      nodes: [
+        {
+          id: "PR_210",
+          number: 210,
+          url: "https://gh/acme/u/pull/210",
+          repository: { nameWithOwner: "acme/u" },
+          author: { login: "alice" },
+          reviews: { nodes: reviews },
+          comments: { nodes: comments },
+          reviewThreads: { nodes: [] },
+        },
+      ],
+    },
+  });
+
+  it("keeps the author's top-level reply posted after the viewer's review", () => {
+    // The reported gap: the author answers your review in the conversation,
+    // not in a thread, and the board never said so.
+    const rows = parsePrComments(raw([said("IC_1", "alice", "2026-12-30T00:00:00Z")]), "octocat", true);
+    expect(rows).toEqual([
+      {
+        id: "IC_1",
+        prId: "PR_210",
+        url: "https://gh/acme/u/pull/210#IC_1",
+        repo: "acme/u",
+        number: 210,
+        author: "alice",
+        isBot: false,
+        path: "",
+        source: "conversation",
+        preview: "Addressed in 7d177a8",
+        commentedAt: "2026-12-30T00:00:00Z",
+        viewerReacted: false,
+        viewerStarted: true,
+      },
+    ]);
+  });
+
+  it("drops another reviewer's comment, which is not the viewer's turn", () => {
+    expect(parsePrComments(raw([said("IC_2", "bob", "2026-12-30T00:00:00Z")]), "octocat", true)).toEqual([]);
+  });
+
+  it("drops the author's comment from before the viewer last spoke", () => {
+    expect(parsePrComments(raw([said("IC_3", "alice", "2026-12-28T00:00:00Z")]), "octocat", true)).toEqual([]);
+  });
+
+  it("drops the author's comment once the viewer has answered it", () => {
+    const thread = [said("IC_1", "alice", "2026-12-30T00:00:00Z"), said("IC_4", "octocat", "2026-12-31T00:00:00Z", "thanks")];
+    expect(parsePrComments(raw(thread), "octocat", true)).toEqual([]);
+  });
+
+  it("drops the author's comment when the viewer never said anything", () => {
+    expect(parsePrComments(raw([said("IC_1", "alice", "2026-12-30T00:00:00Z")], []), "octocat", true)).toEqual([]);
+  });
+
+  it("does not surface another reviewer's review body", () => {
+    const other = { ...myReview, id: "rv2", submittedAt: "2026-12-30T00:00:00Z", author: { login: "bob", __typename: "User" } };
+    expect(parsePrComments(raw([], [myReview, other]), "octocat", true)).toEqual([]);
+  });
+
+  it("drops the reply when the PR author is unknown", () => {
+    const r = raw([said("IC_1", "alice", "2026-12-30T00:00:00Z")]);
+    delete (r.search.nodes[0] as { author?: unknown }).author;
+    expect(parsePrComments(r, "octocat", true)).toEqual([]);
+  });
+});
+
 describe("REVIEWED_PRS_QUERY", () => {
   it("asks GitHub for dismissed reviews", () => {
     // parseReviewedPrs knows what to do with a DISMISSED review, but that

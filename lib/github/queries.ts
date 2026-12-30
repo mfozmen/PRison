@@ -393,6 +393,9 @@ export const PR_COMMENTS_QUERY = `
     search(query: $q, type: ISSUE, first: 50) {
       nodes { ... on PullRequest {
         id number url repository { nameWithOwner }
+        # On the reviewed leg, the author's conversation comments are the replies
+        # to the viewer's review. See conversationOf.
+        author { login }
         # The body of a submitted review — the second of GitHub's three comment
         # surfaces, and the one that made this issue: a question typed into the
         # review box lives here, not in reviewThreads, so a PR with no inline
@@ -496,8 +499,9 @@ export function parsePrComments(
   return searchNodes(raw)
     .filter((pr: any) => pr?.id)
     .flatMap((pr: any) => [
-      ...reviewBodiesOf(pr, viewerLogin),
-      ...conversationOf(pr, viewerLogin),
+      // Someone else's review body on someone else's PR is not the viewer's to answer.
+      ...(viewerStartedOnly ? [] : reviewBodiesOf(pr, viewerLogin)),
+      ...conversationOf(pr, viewerLogin, viewerStartedOnly),
       ...threadsOf(pr, viewerLogin, viewerStartedOnly),
     ]);
 }
@@ -608,14 +612,21 @@ function viewerSpokeAtOf(pr: any, viewerLogin: string): string {
 /**
  * Conversation comments still waiting on the viewer — same turn rule as review
  * bodies: someone else wrote it after the viewer last said anything on the PR.
+ *
+ * On a PR the viewer reviewed (viewerStartedOnly) only the PR author answering
+ * them counts: a top-level reply to the viewer's review lands here, not in a
+ * thread, and other reviewers' chatter is not the viewer's turn.
  */
-function conversationOf(pr: any, viewerLogin: string): PrComment[] {
-  // Absent on the reviewed leg, which does not request them.
+function conversationOf(pr: any, viewerLogin: string, viewerStartedOnly: boolean): PrComment[] {
+  // Absent when the leg did not request them.
   if (!Array.isArray(pr.comments?.nodes)) return [];
   const viewerSpokeAt = viewerSpokeAtOf(pr, viewerLogin);
+  // A reviewer who has said nothing in the box or the conversation has nothing to be answered.
+  if (viewerStartedOnly && viewerSpokeAt === "") return [];
   return pr.comments.nodes
     .filter((c: any) => c?.id && c.createdAt > viewerSpokeAt)
     .filter((c: any) => c.author?.login && c.author.login !== viewerLogin)
+    .filter((c: any) => !viewerStartedOnly || c.author.login === pr.author?.login)
     // A bot's conversation comment (release notes, coverage, quality gate) is a
     // notification, never a question; bot review bodies and threads still count.
     .filter((c: any) => c.author.__typename !== "Bot")
@@ -633,7 +644,8 @@ function conversationOf(pr: any, viewerLogin: string): PrComment[] {
       preview: previewOf(c.bodyText),
       commentedAt: c.createdAt,
       viewerReacted: (c.reactionGroups ?? []).some((g: any) => g?.viewerHasReacted === true),
-      viewerStarted: false,
+      // A reply to the viewer's review stands on its own, like a thread they raised.
+      viewerStarted: viewerStartedOnly,
     } as PrComment));
 }
 

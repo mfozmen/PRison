@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.42.3](https://github.com/mfozmen/prison/compare/v1.42.2...v1.42.3) (2026-12-30)
+
+### Bug Fixes
+
+* show the author's top-level reply to your review ([#144](https://github.com/mfozmen/prison/issues/144)) ([fa8b988](https://github.com/mfozmen/prison/commit/fa8b9886ab118d7b77fdcbccb10cc20935e40d0f))
+
 ## [1.42.2](https://github.com/mfozmen/prison/compare/v1.42.1...v1.42.2) (2026-12-28)
 
 ### Bug Fixes

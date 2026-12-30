@@ -199,15 +199,43 @@ describe("GET /api/pr-comments", () => {
     expect(queryMock.mock.calls.map((c) => c[2].withStarter)).toEqual([false, true, false]);
   });
 
-  it("asks for review bodies only on the own-PR leg", async () => {
-    // A review body on someone else's PR is either the viewer's own or another
-    // reviewer's — neither is the viewer's to answer, so the reviewed leg does
-    // not pay for the two extra connections.
+  it("asks for reviews and conversation comments on every leg", async () => {
+    // On a reviewed PR the author's answer to the viewer's review is a
+    // top-level comment; without these connections it never reached the board.
     readTokenMock.mockResolvedValue("t");
     readLoginMock.mockResolvedValue("mfozmen");
     queryMock.mockResolvedValue({ data: { search: { nodes: [] } }, partial: false });
     await GET(req("http://x/api/pr-comments"));
-    expect(queryMock.mock.calls.map((c) => c[2].withReviews)).toEqual([true, false, true]);
+    expect(queryMock.mock.calls.map((c) => c[2].withReviews)).toEqual([true, true, true]);
+  });
+
+  it("serves the author's top-level reply to the viewer's review", async () => {
+    readTokenMock.mockResolvedValue("t");
+    readLoginMock.mockResolvedValue("mfozmen");
+    const reviewedRaw = {
+      search: {
+        nodes: [
+          {
+            id: "PR_210",
+            number: 210,
+            url: "https://gh/acme/u/pull/210",
+            repository: { nameWithOwner: "acme/u" },
+            author: { login: "alice" },
+            reviews: { nodes: [{ id: "rv", bodyText: "a few points", submittedAt: "2026-12-29T14:47:34Z", author: { login: "mfozmen", __typename: "User" } }] },
+            comments: { nodes: [{ id: "IC_1", url: "https://gh/acme/u/pull/210#issuecomment-1", bodyText: "Addressed in 7d177a8", createdAt: "2026-12-30T13:34:05Z", author: { login: "alice", __typename: "User" } }] },
+            reviewThreads: { nodes: [] },
+          },
+        ],
+      },
+    };
+    queryMock
+      .mockResolvedValueOnce({ data: { search: { nodes: [] } }, partial: false })
+      .mockResolvedValueOnce({ data: reviewedRaw, partial: false })
+      .mockResolvedValueOnce({ data: { search: { nodes: [] } }, partial: false });
+    const rows = await (await GET(req("http://x/api/pr-comments"))).json();
+    expect(rows).toEqual([
+      expect.objectContaining({ id: "IC_1", author: "alice", source: "conversation", viewerStarted: true }),
+    ]);
   });
 
   it("keeps only viewer-raised threads from the reviewed-PR search", async () => {
